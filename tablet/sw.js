@@ -1,4 +1,4 @@
-const CACHE = "store-inspect-tablet-v1";
+const CACHE = "store-inspect-tablet-v2";
 const ASSETS = [
   "./",
   "./index.html",
@@ -8,8 +8,14 @@ const ASSETS = [
   "./actions.html",
   "./pest.html",
   "./deadstock.html",
+  "./disposal.html",
+  "./scorecard.html",
+  "./analytics.html",
+  "./more.html",
+  "./help.html",
   "./app.css",
   "./app.js",
+  "./charts.js",
   "./manifest.json",
   "./icon.svg",
 ];
@@ -25,11 +31,20 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("fetch", (event) => {
+  const req = event.request;
+  if (req.method !== "GET") return;
   event.respondWith(
-    caches.match(event.request).then((cached) => cached || fetch(event.request).then((res) => {
-      const copy = res.clone();
-      caches.open(CACHE).then((c) => c.put(event.request, copy));
-      return res;
-    }).catch(() => cached))
+    fetch(req)
+      .then((res) => {
+        if (res && res.ok && req.url.startsWith(self.location.origin)) {
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put(req, copy));
+        }
+        return res;
+      })
+      .catch(async () => {
+        const cached = await caches.match(req);
+        return cached || caches.match("./index.html");
+      })
   );
 });

@@ -4,7 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#0b3d2e" />
-  <title>Daily Checklist · Tablet</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Daily Checklist</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="stylesheet" href="./app.css" />
 </head>
@@ -14,18 +15,19 @@
       <h1>Daily checklist</h1>
       <div class="sub"><span data-store-name>Store</span> · <span id="dateLabel"></span></div>
     </div>
-    <div class="save-pill" id="savePill">Unsaved</div>
+    <div class="save-pill">Unsaved</div>
   </header>
-
   <main class="wrap">
     <div class="card">
-      <label class="field">Staff name
-        <input id="staffName" type="text" placeholder="Who is filling this?" />
+      <label class="field">Staff
+        <select id="staffSelect"></select>
       </label>
+      <label class="field hidden" id="staffOtherWrap">Staff name<input id="staffName" type="text" /></label>
+      <label class="field">Date<input id="datePick" type="date" /></label>
       <div class="progress"><span id="progBar"></span></div>
       <div class="hint" id="progText">0%</div>
+      <p class="hint">Walk order: Outside → Door/mat → Aisles → Food → Checkout → Stockroom glance</p>
     </div>
-
     <div class="tabs" id="tabs">
       <button type="button" class="active" data-tab="opening">Opening</button>
       <button type="button" data-tab="midday">Midday</button>
@@ -33,133 +35,149 @@
       <button type="button" data-tab="food">Food ×5</button>
       <button type="button" data-tab="alerts">Alerts</button>
     </div>
-
     <section id="panel-opening"></section>
     <section id="panel-midday" class="hidden"></section>
     <section id="panel-closing" class="hidden"></section>
-
     <section id="panel-food" class="hidden">
       <div class="card">
-        <h2>Daily food spot-check</h2>
-        <p class="hint">Pick 5 random food items (front/back/top/bottom).</p>
+        <h2>Food spot-check (forced mix)</h2>
+        <p class="hint">Aim: 1 rice/pulse · 1 oil/ghee · 1 snack · 1 near floor · 1 back-of-shelf. Near-expiry: ≤30d mark · ≤7d clear/remove · expired = dispose today.</p>
         <div id="foodRows"></div>
       </div>
     </section>
-
     <section id="panel-alerts" class="hidden">
       <div class="card">
-        <h2>Pest / dirt alerts</h2>
-        <p class="hint">Any tick = report same day. Do not hide it.</p>
+        <h2>Pest / dirt / risk alerts</h2>
+        <p class="hint">YES = problem found → Action + Pest log. Report same day.</p>
         <div id="alertRows"></div>
-        <label class="field">Alert notes / location
-          <textarea id="alertNotes" placeholder="Where found and what you did"></textarea>
-        </label>
+        <label class="field">Alert notes<textarea id="alertNotes"></textarea></label>
       </div>
     </section>
+    <div class="card">
+      <div class="btn-row">
+        <button class="btn btn-secondary" id="btnSummary" type="button">Share summary</button>
+        <button class="btn btn-primary" id="btnSave" type="button">Save</button>
+      </div>
+    </div>
   </main>
-
-  <nav class="bottom-bar">
-    <a class="btn btn-ghost" href="./index.html">Home</a>
-    <button class="btn btn-secondary" id="btnExport" type="button">Export</button>
-    <button class="btn btn-primary" id="btnSave" type="button">Save</button>
-  </nav>
-
   <script src="./app.js"></script>
   <script>
     const App = StoreApp;
     App.wireSettingsBasics();
-    const date = App.todayISO();
-    document.getElementById("dateLabel").textContent = date;
+    App.renderBottomNav("daily");
 
     const OPENING = [
-      ["o1", "Door closes; seals OK; entrance mat present & cleaned"],
-      ["o2", "Sweep outside pavement strip + entrance inside"],
-      ["o3", "Walkways clear — no boxes/bales/loose products"],
-      ["o4", "Exits & fire extinguisher path clear"],
-      ["o5", "Lights/fans OK; checkout clean; no personal items"],
-      ["o6", "Food glance: no leaking/swollen/chewed packs on display"],
-      ["o7", "Smell check; bins OK; quarantine undisturbed"],
-      ["o8", "Overnight pest evidence checked (isolate + report if found)"],
+      ["o1", "Door closes; seals OK; entrance mat present & cleaned", "Stand at door"],
+      ["o2", "Sweep outside pavement strip + entrance inside", "Outside strip"],
+      ["o3", "Walkways clear — no boxes/bales/loose products", "Walk all aisles"],
+      ["o4", "Exits & fire extinguisher path clear", "Find extinguisher"],
+      ["o5", "Lights/fans OK; checkout clean; no personal items", "Checkout"],
+      ["o6", "Food glance: no leaking/swollen/chewed packs", "Food bay"],
+      ["o7", "Fridge/freezer OK if used (cold, clean seals)", "Fridge"],
+      ["o8", "Smell check; bins OK; quarantine undisturbed", "Smell walk"],
+      ["o9", "Overnight pest evidence checked", "Torch under shelves"],
+      ["o10", "Bulk food lids closed; scoops not left in product", "Bulk bins"],
     ];
     const MIDDAY = [
-      ["m1", "All aisles still passable for two people"],
-      ["m2", "Remove boxes/cartons left in aisles"],
-      ["m3", "Re-sweep entrance if windy/dusty; clean spills"],
-      ["m4", "Food/pooja tidy; damaged packs to quarantine"],
-      ["m5", "Checkout queue + receiving not blocking customers"],
-      ["m6", "Staff personal items only in staff area"],
+      ["m1", "All aisles still passable for two people", "Basket walk"],
+      ["m2", "Remove boxes/cartons left in aisles", "Aisles"],
+      ["m3", "Re-sweep entrance if windy/dusty; clean spills", "Entrance"],
+      ["m4", "Food/pooja tidy; damaged packs to quarantine", "Food + pooja"],
+      ["m5", "Receiving not blocking customers; put-away started", "Receiving"],
+      ["m6", "Staff personal items only in staff area", "Staff area"],
+      ["m7", "No oil leaks / wet cartons in food or pooja", "Look down"],
     ];
     const CLOSING = [
-      ["c1", "Final aisle walk clear for morning"],
-      ["c2", "Empty cartons to carton area only"],
-      ["c3", "Sweep floors; mop sticky areas"],
-      ["c4", "Expired/damaged food to quarantine + note"],
-      ["c5", "Checkout cleaned & secured; bins emptied"],
-      ["c6", "No open food on counters; stockroom walkway OK"],
-      ["c7", "Doors closed; pest sightings logged; manager informed of majors"],
+      ["c1", "Final aisle walk clear for morning", "Full loop"],
+      ["c2", "Empty cartons to carton area only", "Carton bay"],
+      ["c3", "Sweep floors; mop sticky areas", "Floors"],
+      ["c4", "Expired/damaged food to quarantine + logged", "Food"],
+      ["c5", "Food waste out; bins emptied; lids closed", "Waste"],
+      ["c6", "Checkout cleaned & secured", "Checkout"],
+      ["c7", "Fridge door sealed; no open food on counters", "Fridge/counters"],
+      ["c8", "Doors closed; pest sightings logged; manager told of majors", "Close-up"],
     ];
     const ALERTS = [
       ["a1", "Mouse droppings"],
       ["a2", "Chewed packaging"],
-      ["a3", "Live/dead insect cluster"],
+      ["a3", "Live/dead insect cluster / moths in dry food"],
       ["a4", "Strong bad smell"],
       ["a5", "Standing water / leak"],
       ["a6", "Outside rubbish / pest harbourage"],
+      ["a7", "Oil leak (pooja or food oils)"],
+      ["a8", "Fridge warm / not working"],
     ];
+    const FOOD_HINTS = ["Rice/pulse", "Oil/ghee", "Snack", "Near floor", "Back of shelf"];
 
-    const db = App.loadDB();
-    if (!db.daily[date]) {
-      db.daily[date] = { date, staffName: "", items: {}, food: [], alertNotes: "", progress: 0 };
-      App.saveDB(db);
+    let date = App.todayISO();
+    document.getElementById("dateLabel").textContent = date;
+    document.getElementById("datePick").value = date;
+
+    function ensureState() {
+      const db = App.loadDB();
+      if (!db.daily[date]) {
+        db.daily[date] = { date, staffName: "", items: {}, food: [], alertNotes: "", progress: 0, photoIds: {} };
+        App.saveDB(db);
+      }
+      if (!db.daily[date].photoIds) db.daily[date].photoIds = {};
+      return db.daily[date];
     }
-    let state = db.daily[date];
+    let state = ensureState();
+
+    function staffName() {
+      const sel = document.getElementById("staffSelect").value;
+      if (sel === "__other__") return document.getElementById("staffName").value.trim();
+      return sel || document.getElementById("staffName").value.trim();
+    }
 
     function persist() {
-      const allIds = [...OPENING, ...MIDDAY, ...CLOSING, ...ALERTS].map(x => x[0]);
-      const answered = App.countAnswered(state.items, allIds);
-      const total = allIds.length;
-      state.progress = total ? Math.round(answered / total * 100) : 0;
-      state.staffName = document.getElementById("staffName").value.trim();
+      state.staffName = staffName();
       state.alertNotes = document.getElementById("alertNotes").value;
-      const latest = App.loadDB();
-      latest.daily[date] = state;
-      App.saveDB(latest);
-      App.setSavePill("Saved ✓", true);
-      App.updateProgress(document.getElementById("progBar"), document.getElementById("progText"), answered, total);
-    }
-
-    function maybeAction(id, text, value, note) {
-      if (!["issue", "critical", "major"].includes(value) && value !== "no") return;
-      if (!note || !note.trim()) return;
-      const sev = value === "critical" ? "P0" : value === "major" || value === "issue" ? "P1" : "P2";
-      App.addAction({
-        problem: text,
-        severity: sev,
-        location: "Daily checklist",
-        action: note.trim(),
-        owner: state.staffName || "Duty staff",
-        deadline: App.todayISO(),
+      // progress includes checklist + food completeness
+      const ids = [...OPENING, ...MIDDAY, ...CLOSING, ...ALERTS].map(x => x[0]);
+      let answered = App.countAnswered(state.items, ids);
+      let total = ids.length;
+      if (!state.food || state.food.length !== 5) state.food = Array.from({ length: 5 }, () => ({ product: "", dateOk: "", packOk: "", action: "" }));
+      state.food.forEach((row) => {
+        total += 3;
+        if ((row.product || "").trim()) answered += 1;
+        if (row.dateOk) answered += 1;
+        if (row.packOk) answered += 1;
       });
-      App.toast("Action added");
+      state.progress = App.updateProgress(document.getElementById("progBar"), document.getElementById("progText"), answered, total);
+      const db = App.loadDB();
+      db.daily[date] = state;
+      App.saveDB(db);
     }
 
-    function mountList(panelId, list) {
+    function mountList(panelId, list, mode) {
       const panel = document.getElementById(panelId);
       panel.innerHTML = "";
       const card = document.createElement("div");
       card.className = "card";
-      list.forEach(([id, text]) => {
+      list.forEach(([id, text, cue]) => {
         const cur = state.items[id] || { value: "", note: "" };
+        const sourceId = `daily:${date}:${id}`;
         card.appendChild(App.createCheckItem({
-          id, text, mode: "done",
-          value: cur.value,
-          note: cur.note,
+          id, text, cue, mode: mode || "done",
+          value: cur.value, note: cur.note,
+          sourceId,
+          autoAction: true,
+          enablePhoto: true,
+          owner: () => staffName(),
+          location: "Daily " + panelId.replace("panel-", ""),
           getValue: () => (state.items[id] || {}).value,
+          getPhotoIds: () => state.photoIds[id] || [],
+          onPhotos: (ids) => { state.photoIds[id] = ids; persist(); },
           onUpdate: ({ value, note }) => {
-            const prev = state.items[id] || {};
             state.items[id] = { value, note };
+            // refresh owner on action via maybeUpsert using staff at persist time
             persist();
-            if (value && value !== prev.value) maybeAction(id, text, value, note);
+            App.maybeUpsertFromCheck({
+              sourceId, text, value, note, mode: mode || "done",
+              owner: staffName() || "Duty staff",
+              location: "Daily",
+            });
           },
         }));
       });
@@ -175,42 +193,71 @@
       state.food.forEach((row, i) => {
         const box = document.createElement("div");
         box.className = "check-item";
-        box.innerHTML = `<div class="q">Item ${i + 1}</div>`;
+        box.innerHTML = `<div class="walk-cue">${FOOD_HINTS[i]}</div><div class="q">Item ${i + 1}</div>`;
         const p = document.createElement("label");
         p.className = "field";
-        p.innerHTML = `Product<input type="text" />`;
-        p.querySelector("input").value = row.product || "";
-        p.querySelector("input").oninput = (e) => { state.food[i].product = e.target.value; persist(); };
-        const drow = document.createElement("div");
-        drow.style.marginBottom = "8px";
-        const prow = document.createElement("div");
-        const paint = () => {
-          App.renderRating(drow, state.food[i].dateOk, (v) => { state.food[i].dateOk = v; persist(); paint(); }, "yesno");
-          App.renderRating(prow, state.food[i].packOk, (v) => { state.food[i].packOk = v; persist(); paint2(); }, "yesno");
-        };
-        const paint2 = paint;
+        p.textContent = "Product";
+        const inp = document.createElement("input");
+        inp.type = "text";
+        inp.value = row.product || "";
+        inp.oninput = () => { state.food[i].product = inp.value; persist(); escalateFood(i); };
+        p.appendChild(inp);
+        box.appendChild(p);
         const dlabel = document.createElement("div");
         dlabel.style.fontWeight = "700";
         dlabel.style.margin = "8px 0 6px";
         dlabel.textContent = "Date OK?";
+        const drow = document.createElement("div");
         const plabel = document.createElement("div");
         plabel.style.fontWeight = "700";
         plabel.style.margin = "8px 0 6px";
         plabel.textContent = "Pack OK?";
+        const prow = document.createElement("div");
+        const paint = () => {
+          App.renderRating(drow, state.food[i].dateOk, (v) => { state.food[i].dateOk = v; persist(); paint(); escalateFood(i); }, "yesno");
+          App.renderRating(prow, state.food[i].packOk, (v) => { state.food[i].packOk = v; persist(); paint(); escalateFood(i); }, "yesno");
+        };
         const act = document.createElement("label");
         act.className = "field";
-        act.innerHTML = `Action if not<input type="text" />`;
-        act.querySelector("input").value = row.action || "";
-        act.querySelector("input").oninput = (e) => { state.food[i].action = e.target.value; persist(); };
-        box.appendChild(p);
-        box.appendChild(dlabel);
-        box.appendChild(drow);
-        box.appendChild(plabel);
-        box.appendChild(prow);
+        act.textContent = "Action if not";
+        const actIn = document.createElement("input");
+        actIn.type = "text";
+        actIn.value = row.action || "";
+        actIn.oninput = () => { state.food[i].action = actIn.value; persist(); escalateFood(i); };
+        act.appendChild(actIn);
+        box.appendChild(dlabel); box.appendChild(drow);
+        box.appendChild(plabel); box.appendChild(prow);
         box.appendChild(act);
         wrap.appendChild(box);
         paint();
       });
+    }
+
+    function escalateFood(i) {
+      const row = state.food[i];
+      const product = (row.product || `Food item ${i + 1}`).trim();
+      if (row.dateOk === "no") {
+        App.upsertAction({
+          sourceId: `daily:${date}:food${i}:date`,
+          problem: "Food date NOT OK: " + product,
+          severity: "P0",
+          location: "Food section",
+          action: row.action || "Quarantine / dispose same day — do not sell",
+          owner: staffName() || "Duty staff",
+          deadline: App.todayISO(),
+        });
+      }
+      if (row.packOk === "no") {
+        App.upsertAction({
+          sourceId: `daily:${date}:food${i}:pack`,
+          problem: "Food pack NOT OK: " + product,
+          severity: "P0",
+          location: "Food section",
+          action: row.action || "Quarantine — chewed/leaking/swollen packs off sale",
+          owner: staffName() || "Duty staff",
+          deadline: App.todayISO(),
+        });
+      }
     }
 
     function mountAlerts() {
@@ -218,42 +265,77 @@
       panel.innerHTML = "";
       ALERTS.forEach(([id, text]) => {
         const cur = state.items[id] || { value: "", note: "" };
+        const sourceId = `daily:${date}:${id}`;
         panel.appendChild(App.createCheckItem({
           id, text, mode: "yesno",
-          value: cur.value === "done" ? "yes" : cur.value === "issue" ? "no" : cur.value,
-          note: cur.note,
+          alertYesIsBad: true,
+          value: cur.value, note: cur.note,
+          sourceId, autoAction: true, enablePhoto: true,
           getValue: () => (state.items[id] || {}).value,
+          getPhotoIds: () => state.photoIds[id] || [],
+          onPhotos: (ids) => { state.photoIds[id] = ids; persist(); },
           onUpdate: ({ value, note }) => {
+            const prev = (state.items[id] || {}).value;
             state.items[id] = { value, note };
             persist();
             if (value === "yes") {
-              App.addAction({
-                problem: "ALERT: " + text,
-                severity: "P0",
-                location: note || "See daily alerts",
-                action: "Investigate / isolate / report manager",
-                owner: state.staffName || "Duty staff",
-                deadline: App.todayISO(),
+              App.maybeUpsertFromCheck({
+                sourceId, text: "ALERT: " + text, value, note, mode: "yesno",
+                alertYesIsBad: true, owner: staffName() || "Duty staff", location: note || "Daily alerts",
               });
-              App.toast("P0 action added");
+              // pest log upsert
+              const db = App.loadDB();
+              let sight = (db.pest || []).find(p => p.sourceId === sourceId);
+              if (!sight) {
+                sight = {
+                  id: App.uid(), kind: "sighting", date: date, sourceId,
+                  what: text, location: note || "See daily alerts",
+                  seenBy: staffName(), action: note || "Investigate / isolate food if needed",
+                };
+                db.pest.unshift(sight);
+                App.saveDB(db);
+              } else {
+                sight.location = note || sight.location;
+                sight.action = note || sight.action;
+                sight.seenBy = staffName() || sight.seenBy;
+                App.saveDB(db);
+              }
+              if (prev !== "yes") App.toast("P0 + pest log saved");
             }
           },
         }));
       });
     }
 
-    mountList("panel-opening", OPENING);
-    mountList("panel-midday", MIDDAY);
-    mountList("panel-closing", CLOSING);
-    mountFood();
-    mountAlerts();
+    function remount() {
+      state = ensureState();
+      App.staffSelect(document.getElementById("staffSelect"), state.staffName);
+      if (state.staffName && !(App.loadDB().settings.staffList || []).includes(state.staffName)) {
+        document.getElementById("staffSelect").value = "__other__";
+        document.getElementById("staffOtherWrap").classList.remove("hidden");
+        document.getElementById("staffName").value = state.staffName;
+      }
+      document.getElementById("alertNotes").value = state.alertNotes || "";
+      mountList("panel-opening", OPENING);
+      mountList("panel-midday", MIDDAY);
+      mountList("panel-closing", CLOSING);
+      mountFood();
+      mountAlerts();
+      persist();
+    }
 
-    document.getElementById("staffName").value = state.staffName || "";
-    document.getElementById("alertNotes").value = state.alertNotes || "";
+    document.getElementById("staffSelect").onchange = () => {
+      const v = document.getElementById("staffSelect").value;
+      document.getElementById("staffOtherWrap").classList.toggle("hidden", v !== "__other__");
+      persist();
+    };
     document.getElementById("staffName").oninput = persist;
     document.getElementById("alertNotes").oninput = persist;
-    persist();
-
+    document.getElementById("datePick").onchange = () => {
+      date = document.getElementById("datePick").value || App.todayISO();
+      document.getElementById("dateLabel").textContent = date;
+      remount();
+    };
     document.getElementById("tabs").onclick = (e) => {
       const btn = e.target.closest("button[data-tab]");
       if (!btn) return;
@@ -263,9 +345,13 @@
         document.getElementById("panel-" + t).classList.toggle("hidden", t !== btn.dataset.tab);
       });
     };
-
-    document.getElementById("btnSave").onclick = () => { persist(); App.toast("Daily saved on tablet"); };
-    document.getElementById("btnExport").onclick = () => App.exportRecord("Daily", state);
+    document.getElementById("btnSave").onclick = () => {
+      persist();
+      if ((state.progress || 0) < 100) App.toast("Saved · " + state.progress + "% complete");
+      else App.toast("Daily complete");
+    };
+    document.getElementById("btnSummary").onclick = () => App.exportTextSummary();
+    remount();
   </script>
 </body>
 </html>

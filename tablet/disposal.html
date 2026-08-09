@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b3d2e" />
+  <title>Food Disposal Log</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./app.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div>
+      <h1>Food disposal log</h1>
+      <div class="sub"><span data-store-name>Store</span></div>
+    </div>
+    <div class="save-pill saved">Live</div>
+  </header>
+  <main class="wrap">
+    <div class="card">
+      <p class="hint">Near-expiry policy: ≤30 days mark · ≤7 days clearance/remove · expired = dispose same day. Never sell pest/mould/chewed food.</p>
+      <label class="field">Product<input id="product" type="text" /></label>
+      <label class="field">Qty<input id="qty" type="text" /></label>
+      <label class="field">Reason
+        <select id="reason">
+          <option>Expired</option><option>Pest damage</option><option>Mould</option>
+          <option>Leaking/swollen</option><option>Unknown date / unsafe</option><option>Other</option>
+        </select>
+      </label>
+      <label class="field">Disposed by<input id="by" type="text" /></label>
+      <label class="field">Witness<input id="witness" type="text" /></label>
+      <label class="field">Est. cost Rs<input id="cost" type="number" min="0" step="0.01" /></label>
+      <label class="field">Notes<textarea id="notes"></textarea></label>
+      <button class="btn btn-primary" id="btnAdd" type="button" style="width:100%">Log disposal</button>
+    </div>
+    <div class="stat-row">
+      <div class="stat"><div class="n" id="nCount">0</div><div class="l">Entries</div></div>
+      <div class="stat"><div class="n" id="nCost">0</div><div class="l">Rs logged</div></div>
+      <div class="stat"><div class="n" id="nWeek">0</div><div class="l">Last 7 days</div></div>
+    </div>
+    <div id="list"></div>
+  </main>
+  <script src="./app.js"></script>
+  <script>
+    const App = StoreApp;
+    App.wireSettingsBasics();
+    App.renderBottomNav("more");
+
+    function render() {
+      const db = App.loadDB();
+      const rows = db.disposal || [];
+      const week = rows.filter(r => (r.date || "") >= App.daysAgoISO(7));
+      const cost = rows.reduce((s,r)=>s+(Number(r.cost)||0),0);
+      document.getElementById("nCount").textContent = rows.length;
+      document.getElementById("nCost").textContent = Math.round(cost);
+      document.getElementById("nWeek").textContent = week.length;
+      const list = document.getElementById("list");
+      list.innerHTML = "";
+      if (!rows.length) {
+        list.innerHTML = `<div class="card"><p class="hint">No disposal entries yet.</p></div>`;
+        return;
+      }
+      rows.forEach(r => {
+        const card = document.createElement("div");
+        card.className = "card";
+        const strong = document.createElement("strong"); strong.textContent = r.product;
+        const meta = document.createElement("p"); meta.className = "hint";
+        meta.textContent = `${r.date} · Qty ${r.qty} · ${r.reason} · Rs ${r.cost || 0}`;
+        const people = document.createElement("p"); people.textContent = `By ${r.by || "—"} · Witness ${r.witness || "—"}`;
+        const notes = document.createElement("p"); notes.className = "hint"; notes.textContent = r.notes || "";
+        card.appendChild(strong); card.appendChild(meta); card.appendChild(people); card.appendChild(notes);
+        list.appendChild(card);
+      });
+    }
+
+    document.getElementById("btnAdd").onclick = () => {
+      const product = document.getElementById("product").value.trim();
+      if (!product) { App.toast("Enter product"); return; }
+      const row = {
+        id: App.uid(), date: App.todayISO(),
+        product, qty: document.getElementById("qty").value.trim(),
+        reason: document.getElementById("reason").value,
+        by: document.getElementById("by").value.trim(),
+        witness: document.getElementById("witness").value.trim(),
+        cost: Number(document.getElementById("cost").value || 0),
+        notes: document.getElementById("notes").value.trim(),
+      };
+      const db = App.loadDB();
+      db.disposal = db.disposal || [];
+      db.disposal.unshift(row);
+      App.saveDB(db);
+      App.upsertAction({
+        sourceId: "disposal:" + row.id,
+        problem: "Food disposed: " + product,
+        severity: "P2",
+        location: "Disposal log",
+        action: row.reason + " · ensure removed from inventory/sales",
+        owner: row.by || "Manager",
+        deadline: App.todayISO(),
+        status: "done",
+        completedAt: App.todayISO() + "T" + App.nowTime(),
+        completedBy: row.witness || row.by || "Logged",
+      });
+      document.getElementById("product").value = "";
+      App.toast("Disposal logged");
+      render();
+    };
+    render();
+  </script>
+</body>
+</html>

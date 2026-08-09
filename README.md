@@ -9,12 +9,19 @@ This pack is a **full store recovery + hygiene + pest + food-safety + stock + st
 ## Quick start (what to do)
 
 ### On a tablet (recommended)
-1. **Deploy now:** follow [`deploy/DEPLOY.md`](deploy/DEPLOY.md) (Method A = install ZIP on tablet)  
-2. Download [`deploy/store-inspection-tablet.zip`](deploy/store-inspection-tablet.zip)  
-3. Unzip on tablet → open `tablet/index.html` → **Add to Home Screen**  
-4. Enter store name → use **Daily** every day → **Weekly** every week → **Master** for recovery  
-5. Clear **Actions** daily (P0/P1 first) · Export backup every Sunday  
-6. Optional public URL: merge to `main` + enable GitHub Pages (see deploy guide Method C)  
+1. Open the live app (GitHub Pages) or follow [`deploy/DEPLOY.md`](deploy/DEPLOY.md)  
+2. Download [`deploy/store-inspection-tablet.zip`](deploy/store-inspection-tablet.zip) if installing offline  
+3. **Add to Home Screen** → enter store name + staff list  
+4. Use **Daily** every day · **Weekly** every week · **Master** for recovery  
+5. Clear **Actions** (Overdue / P0 first) · Sunday: **WhatsApp summary** + Export JSON  
+6. Use **Analytics** + **Owner scorecard** for KPIs  
+
+### Tablet app v2 highlights
+- KPI command center + charts  
+- Reliable Actions (no missed/duplicate P0s)  
+- Food checks in daily % + auto quarantine Actions  
+- Photos, PIN, import/export, disposal log, pest stations  
+- Auto-suggested weekly/master scores  
 
 ### Paper / Markdown backup
 1. Read [`docs/00-HOW-TO-USE.md`](docs/00-HOW-TO-USE.md) and [`docs/01-WHAT-TO-DO-SUGGESTIONS.md`](docs/01-WHAT-TO-DO-SUGGESTIONS.md)  
@@ -40,6 +47,9 @@ This pack is a **full store recovery + hygiene + pest + food-safety + stock + st
 | [`forms/PEST-ENTRY-LOG.md`](forms/PEST-ENTRY-LOG.md) | Entry points + pest sighting log |
 | [`forms/PHOTO-LOG.md`](forms/PHOTO-LOG.md) | Before/after photo checklist |
 | [`forms/CLEANING-SCHEDULE.md`](forms/CLEANING-SCHEDULE.md) | Named daily/weekly/monthly cleaning duties |
+| [`forms/FOOD-DISPOSAL-LOG.md`](forms/FOOD-DISPOSAL-LOG.md) | Food write-off / disposal with witness |
+| [`forms/OWNER-MONTHLY-SCORECARD.md`](forms/OWNER-MONTHLY-SCORECARD.md) | Owner KPI pack |
+| [`forms/STAFF-RULES-SIGNOFF.md`](forms/STAFF-RULES-SIGNOFF.md) | Staff acknowledgement of rules |
 
 ### Recovery & guidance
 | File | Use |
@@ -51,15 +61,20 @@ This pack is a **full store recovery + hygiene + pest + food-safety + stock + st
 ### Tablet app (walk the shop and tap)
 | File | Use |
 |------|-----|
-| [`tablet/index.html`](tablet/index.html) | Home dashboard |
-| [`tablet/daily.html`](tablet/daily.html) | Opening / midday / closing + food alerts |
-| [`tablet/weekly.html`](tablet/weekly.html) | Weekly inspection + score /35 |
-| [`tablet/master.html`](tablet/master.html) | Full recovery audit + score /75 |
-| [`tablet/actions.html`](tablet/actions.html) | Action register |
-| [`tablet/pest.html`](tablet/pest.html) | Pest sightings + entry points |
-| [`tablet/deadstock.html`](tablet/deadstock.html) | Dead-stock decisions |
+| [`tablet/index.html`](tablet/index.html) | KPI command center + charts + backup |
+| [`tablet/daily.html`](tablet/daily.html) | Opening / midday / closing + food ×5 |
+| [`tablet/weekly.html`](tablet/weekly.html) | Weekly inspection + auto-score /35 |
+| [`tablet/master.html`](tablet/master.html) | Full recovery audit + sessions /75 |
+| [`tablet/actions.html`](tablet/actions.html) | Action register + overdue filter |
+| [`tablet/pest.html`](tablet/pest.html) | Sightings, entry points, stations |
+| [`tablet/deadstock.html`](tablet/deadstock.html) | Dead-stock + burn-down |
+| [`tablet/disposal.html`](tablet/disposal.html) | Food disposal log |
+| [`tablet/analytics.html`](tablet/analytics.html) | Trends & insights charts |
+| [`tablet/scorecard.html`](tablet/scorecard.html) | Owner monthly KPIs |
 | [`docs/02-TABLET-USAGE-PLAN.md`](docs/02-TABLET-USAGE-PLAN.md) | Detailed tablet rollout plan |
-| [`deploy/DEPLOY.md`](deploy/DEPLOY.md) | **Deploy step-by-step** (tablet ZIP / LAN / GitHub Pages) |
+| [`docs/04-FULL-UPGRADE-PLAN.md`](docs/04-FULL-UPGRADE-PLAN.md) | v2 upgrade plan |
+| [`docs/05-POST-UPGRADE-REVIEW.md`](docs/05-POST-UPGRADE-REVIEW.md) | Review after implementation |
+| [`deploy/DEPLOY.md`](deploy/DEPLOY.md) | **Deploy step-by-step** |
 | [`deploy/store-inspection-tablet.zip`](deploy/store-inspection-tablet.zip) | Ready-to-install tablet package |
 
 ### Printables (open in browser → Print)

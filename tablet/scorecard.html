@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b3d2e" />
+  <title>Owner Scorecard</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./app.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div>
+      <h1>Owner monthly scorecard</h1>
+      <div class="sub"><span data-store-name>Store</span></div>
+    </div>
+    <div class="save-pill saved">Live</div>
+  </header>
+  <main class="wrap">
+    <div class="card">
+      <label class="field">Month<input id="month" type="month" /></label>
+      <button class="btn btn-secondary" id="btnPrefill" type="button" style="width:100%">Prefill from tablet data</button>
+    </div>
+    <div class="card" id="fields"></div>
+    <div class="card">
+      <label class="field">Owner notes<textarea id="notes"></textarea></label>
+      <div class="btn-row">
+        <button class="btn btn-secondary" id="btnExport" type="button">Export</button>
+        <button class="btn btn-primary" id="btnSave" type="button">Save scorecard</button>
+      </div>
+    </div>
+  </main>
+  <script src="./app.js"></script>
+  <script>
+    const App = StoreApp;
+    App.wireSettingsBasics();
+    App.renderBottomNav("more");
+    const FIELDS = [
+      ["masterScore", "Master score /75 (target ≥61)"],
+      ["weeklyAvg", "Weekly score avg /35 (target ≥29)"],
+      ["dailyDays", "Days daily ≥80% this month (target ≥24)"],
+      ["openP0over24h", "Times P0 open >24h (target 0)"],
+      ["pestSightings", "Pest sightings this month (falling)"],
+      ["entryOpen7d", "High-risk entry >7d count (target 0)"],
+      ["expiredIncidents", "Expired on-shelf incidents (target 0)"],
+      ["deadStockRs", "Dead-stock remaining Rs"],
+      ["writeOffRs", "Write-off / dispose Rs this month"],
+      ["buyFood", "Would buy food here? (yes/no)"],
+      ["ownerWalks", "Owner walks completed"],
+    ];
+    const now = new Date();
+    document.getElementById("month").value = now.getFullYear() + "-" + String(now.getMonth()+1).padStart(2,"0");
+
+    function key() { return document.getElementById("month").value; }
+
+    function build() {
+      const db = App.loadDB();
+      const sc = (db.scorecards || {})[key()] || {};
+      const host = document.getElementById("fields");
+      host.innerHTML = "<h2>KPIs</h2>";
+      FIELDS.forEach(([id, label]) => {
+        const lab = document.createElement("label");
+        lab.className = "field";
+        lab.textContent = label;
+        const input = document.createElement("input");
+        input.id = "f_" + id;
+        input.type = "text";
+        input.value = sc[id] != null ? sc[id] : "";
+        lab.appendChild(input);
+        host.appendChild(lab);
+      });
+      document.getElementById("notes").value = sc.notes || "";
+    }
+
+    document.getElementById("btnPrefill").onclick = () => {
+      const db = App.loadDB();
+      const k = App.computeKpis(db);
+      const month = key();
+      const days = App.dailyCompletionSeries(db, 31);
+      const dailyDays = days.filter(d => d.value >= 80).length;
+      document.getElementById("f_masterScore").value = k.masterScore != null ? k.masterScore : "";
+      document.getElementById("f_weeklyAvg").value = k.weeklyScore != null ? k.weeklyScore : "";
+      document.getElementById("f_dailyDays").value = dailyDays;
+      document.getElementById("f_openP0over24h").value = k.overdue;
+      document.getElementById("f_pestSightings").value = (db.pest||[]).filter(p => p.kind==="sighting" && (p.date||"").startsWith(month)).length;
+      document.getElementById("f_deadStockRs").value = k.deadRs;
+      document.getElementById("f_writeOffRs").value = k.writeRs;
+      document.getElementById("f_buyFood").value = k.buyFood || "";
+      App.toast("Prefilled from current data");
+    };
+
+    document.getElementById("btnSave").onclick = () => {
+      const db = App.loadDB();
+      db.scorecards = db.scorecards || {};
+      const row = { notes: document.getElementById("notes").value };
+      FIELDS.forEach(([id]) => { row[id] = document.getElementById("f_" + id).value; });
+      db.scorecards[key()] = row;
+      App.saveDB(db);
+      App.toast("Scorecard saved");
+    };
+    document.getElementById("btnExport").onclick = () => {
+      const db = App.loadDB();
+      App.exportRecord("Scorecard_" + key(), (db.scorecards || {})[key()] || {});
+    };
+    document.getElementById("month").onchange = build;
+    build();
+  </script>
+</body>
+</html>
