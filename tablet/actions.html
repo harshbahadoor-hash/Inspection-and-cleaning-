@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b3d2e" />
+  <title>Action Register · Tablet</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./app.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div>
+      <h1>Action register</h1>
+      <div class="sub"><span data-store-name>Store</span> · Fix list</div>
+    </div>
+    <div class="save-pill saved">Live</div>
+  </header>
+
+  <main class="wrap">
+    <div class="card">
+      <div class="tabs" id="filterTabs">
+        <button type="button" class="active" data-filter="open">Open</button>
+        <button type="button" data-filter="p0p1">P0/P1</button>
+        <button type="button" data-filter="done">Done</button>
+        <button type="button" data-filter="all">All</button>
+      </div>
+      <div class="stat-row">
+        <div class="stat"><div class="n" id="nOpen">0</div><div class="l">Open</div></div>
+        <div class="stat"><div class="n" id="nP0">0</div><div class="l">P0/P1</div></div>
+        <div class="stat"><div class="n" id="nDone">0</div><div class="l">Done</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Add action</h2>
+      <label class="field">Problem<input id="problem" type="text" placeholder="e.g. Mouse droppings behind food rack" /></label>
+      <label class="field">Severity
+        <select id="severity">
+          <option value="P0">P0 Immediate</option>
+          <option value="P1">P1 24–48h</option>
+          <option value="P2" selected>P2 7 days</option>
+          <option value="P3">P3 30 days</option>
+          <option value="P4">P4 Improvement</option>
+        </select>
+      </label>
+      <label class="field">Location<input id="location" type="text" /></label>
+      <label class="field">Action<textarea id="action" placeholder="What must be done"></textarea></label>
+      <label class="field">Owner<input id="owner" type="text" /></label>
+      <label class="field">Deadline<input id="deadline" type="date" /></label>
+      <button class="btn btn-primary" id="btnAdd" type="button" style="width:100%">Add to register</button>
+    </div>
+
+    <div id="list"></div>
+  </main>
+
+  <nav class="bottom-bar">
+    <a class="btn btn-ghost" href="./index.html">Home</a>
+    <button class="btn btn-secondary" id="btnExport" type="button">Export</button>
+    <a class="btn btn-primary" href="./daily.html">Daily</a>
+  </nav>
+
+  <script src="./app.js"></script>
+  <script>
+    const App = StoreApp;
+    App.wireSettingsBasics();
+    document.getElementById("deadline").value = App.todayISO();
+    let filter = "open";
+
+    function stats() {
+      const db = App.loadDB();
+      const open = db.actions.filter(a => a.status !== "done");
+      document.getElementById("nOpen").textContent = open.length;
+      document.getElementById("nP0").textContent = open.filter(a => a.severity === "P0" || a.severity === "P1").length;
+      document.getElementById("nDone").textContent = db.actions.filter(a => a.status === "done").length;
+    }
+
+    function render() {
+      const db = App.loadDB();
+      let rows = db.actions.slice();
+      if (filter === "open") rows = rows.filter(a => a.status !== "done");
+      if (filter === "done") rows = rows.filter(a => a.status === "done");
+      if (filter === "p0p1") rows = rows.filter(a => a.status !== "done" && (a.severity === "P0" || a.severity === "P1"));
+      const list = document.getElementById("list");
+      list.innerHTML = "";
+      if (!rows.length) {
+        list.innerHTML = `<div class="card"><p class="hint">No actions in this filter.</p></div>`;
+        stats();
+        return;
+      }
+      rows.forEach((a) => {
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+          <div style="display:flex;justify-content:space-between;gap:8px;align-items:center">
+            <strong>${a.problem || "(No problem text)"}</strong>
+            <span class="sev ${a.severity}">${a.severity}</span>
+          </div>
+          <p class="hint" style="margin:8px 0">${a.location || ""} · Owner: ${a.owner || "—"} · Due: ${a.deadline || "—"}</p>
+          <p style="margin:0 0 10px">${a.action || ""}</p>
+        `;
+        const row = document.createElement("div");
+        row.className = "grid cols-2";
+        if (a.status !== "done") {
+          const done = document.createElement("button");
+          done.className = "btn btn-primary";
+          done.type = "button";
+          done.textContent = "Mark done";
+          done.onclick = () => {
+            const db2 = App.loadDB();
+            const item = db2.actions.find(x => x.id === a.id);
+            if (item) item.status = "done";
+            App.saveDB(db2);
+            App.toast("Marked done");
+            render();
+          };
+          row.appendChild(done);
+        } else {
+          const reopen = document.createElement("button");
+          reopen.className = "btn btn-secondary";
+          reopen.type = "button";
+          reopen.textContent = "Reopen";
+          reopen.onclick = () => {
+            const db2 = App.loadDB();
+            const item = db2.actions.find(x => x.id === a.id);
+            if (item) item.status = "open";
+            App.saveDB(db2);
+            render();
+          };
+          row.appendChild(reopen);
+        }
+        const del = document.createElement("button");
+        del.className = "btn btn-danger";
+        del.type = "button";
+        del.textContent = "Delete";
+        del.onclick = () => {
+          if (!confirm("Delete this action?")) return;
+          const db2 = App.loadDB();
+          db2.actions = db2.actions.filter(x => x.id !== a.id);
+          App.saveDB(db2);
+          render();
+        };
+        row.appendChild(del);
+        card.appendChild(row);
+        list.appendChild(card);
+      });
+      stats();
+    }
+
+    document.getElementById("filterTabs").onclick = (e) => {
+      const btn = e.target.closest("button[data-filter]");
+      if (!btn) return;
+      filter = btn.dataset.filter;
+      document.querySelectorAll("#filterTabs button").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      render();
+    };
+
+    document.getElementById("btnAdd").onclick = () => {
+      const problem = document.getElementById("problem").value.trim();
+      if (!problem) { App.toast("Enter problem"); return; }
+      App.addAction({
+        problem,
+        severity: document.getElementById("severity").value,
+        location: document.getElementById("location").value.trim(),
+        action: document.getElementById("action").value.trim(),
+        owner: document.getElementById("owner").value.trim(),
+        deadline: document.getElementById("deadline").value,
+      });
+      document.getElementById("problem").value = "";
+      document.getElementById("action").value = "";
+      document.getElementById("location").value = "";
+      App.toast("Action added");
+      render();
+    };
+
+    document.getElementById("btnExport").onclick = () => App.exportRecord("Actions", App.loadDB().actions);
+    render();
+  </script>
+</body>
+</html>

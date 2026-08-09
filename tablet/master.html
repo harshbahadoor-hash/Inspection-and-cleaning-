@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b3d2e" />
+  <title>Master Audit · Tablet</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./app.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div>
+      <h1>Master full audit</h1>
+      <div class="sub"><span data-store-name>Store</span> · <span id="dateLabel"></span></div>
+    </div>
+    <div class="save-pill">Unsaved</div>
+  </header>
+
+  <main class="wrap">
+    <div class="card">
+      <p class="hint">Owner/manager recovery audit. Complete Safety first. You can pause anytime — draft auto-saves on this tablet.</p>
+      <label class="field">Inspector / owner
+        <input id="inspector" type="text" />
+      </label>
+      <div class="progress"><span id="progBar"></span></div>
+      <div id="progText" class="hint">0%</div>
+      <div class="stat-row">
+        <div class="stat"><div class="n" id="totalScore">—</div><div class="l">Total /75</div></div>
+        <div class="stat"><div class="n" id="band">—</div><div class="l">Rating</div></div>
+        <div class="stat"><div class="n" id="critCount">0</div><div class="l">Critical</div></div>
+      </div>
+      <button class="btn btn-secondary" id="btnNew" type="button" style="width:100%">Start / reset today’s draft</button>
+    </div>
+
+    <div id="sections"></div>
+
+    <div class="card">
+      <h2>Management score (0–5 each)</h2>
+      <div class="score-grid" id="scoreGrid"></div>
+    </div>
+
+    <div class="card">
+      <h2>Owner walk</h2>
+      <label class="field">First 10 seconds impression<textarea id="firstImpression"></textarea></label>
+      <div class="hint">Would I comfortably buy food here?</div>
+      <div id="buyFood" style="margin:8px 0 12px"></div>
+      <label class="field">If I did nothing for 12 months, what gets worse?<textarea id="twelveMonths"></textarea></label>
+      <label class="field">Biggest 5 problems (one per line)<textarea id="biggest5"></textarea></label>
+    </div>
+  </main>
+
+  <nav class="bottom-bar">
+    <a class="btn btn-ghost" href="./index.html">Home</a>
+    <button class="btn btn-secondary" id="btnExport" type="button">Export</button>
+    <button class="btn btn-primary" id="btnSave" type="button">Save</button>
+  </nav>
+
+  <script src="./app.js"></script>
+  <script>
+    const App = StoreApp;
+    App.wireSettingsBasics();
+    const date = App.todayISO();
+    document.getElementById("dateLabel").textContent = date;
+
+    const SECTIONS = [
+      { id: "1", title: "1. Immediate safety & emergency", items: [
+        "Customer entrance completely accessible","Emergency exits accessible","No boxes blocking exits","No bales blocking exits",
+        "No unstable stacks","No objects likely to fall onto customers","No exposed electrical wires","No dangerous electrical connections",
+        "No major water leaks","No slippery floor","No broken glass or sharp objects","Fire extinguishers accessible",
+        "Fire equipment not blocked","Staff can move safely through backroom","Customer walkways sufficiently clear","Heavy stock stored safely",
+      ]},
+      { id: "2", title: "2. Customer entrance (wind/dirt)", items: [
+        "Pavement outside reasonably clean","No rubbish accumulated outside","No stagnant water","No strong unpleasant smell",
+        "No pest harbourage outside","No overflowing bins","No damaged exterior pest entry","No obvious rodent holes",
+        "No excessive weeds/debris at walls","Signage clean","Shopfront clean","Door clean","Door handles clean","Door closes properly",
+        "No large gap under door","Door seals intact","No obvious pest entry at door","Entrance mat present","Mat clean","Mat not damaged",
+        "Dirt not carried heavily inside","No boxes at entrance","No stock obstructing entrance","Entrance visually welcoming",
+      ]},
+      { id: "3", title: "3. Customer walkways", items: [
+        "Walk without turning sideways","Two customers can reasonably pass","No boxes in walkway","No bales in walkway",
+        "No loose products on floor","No cables across walkway","Displays not obstructing","Baskets/trolleys not obstructing",
+        "Shelves not dangerous into aisle","No low trip hazards","Corners easy to navigate","Customers can reach shelves",
+        "Staff can replenish without blocking","Clear route entrance→store→checkout→exit","Basket test comfortable (pass=YES)",
+      ]},
+      { id: "4", title: "4. General cleanliness", items: [
+        "Floors swept/mopped appropriately","No visible dirt/food debris","No mouse droppings","No insect remains","No standing water",
+        "No sticky areas","Corners cleaned","Under shelving cleaned","Behind equipment cleaned","Walls free of mould/grease/cobwebs",
+        "Ceiling OK (cobwebs/mould/water)","Fans clean and safe","Lights clean/working/adequate",
+      ]},
+      { id: "5", title: "5. Shelves & fixtures", items: [
+        "Shelves clean/dust-free","No sticky residue/rust affecting products","No sharp edges/broken shelves","Shelves stable/not overloaded",
+        "Under shelves clean/no rubbish","No pest evidence under shelves","Behind shelves accessible/clean","No droppings/insects behind shelves",
+      ]},
+      { id: "6", title: "6–9. Food section / expiry / quarantine / storage", items: [
+        "Food separated from unsuitable materials","Food protected from contamination","No food on floor","Food area clean/no strong smell",
+        "No leaking/swollen/torn/chewed packs on sale","Labels/dates readable","Expired food removed","Near-expiry identified",
+        "FEFO practiced (old before new)","Quarantine clearly marked & separated","Staff understand quarantine","No accidental return from quarantine",
+        "Disposal decisions recorded","Food stored off floor","No food with chemicals/rubbish","No food under leaks","Cardboard not excessive","Storage not overcrowded",
+      ]},
+      { id: "10", title: "10–13. Pests (mice/insects/entry/management)", items: [
+        "No live/dead mouse (or actioned)","No droppings (or actioned)","No gnaw/chewed packs (or actioned)","Hotspots checked (under/behind/stockroom)",
+        "Outside perimeter checked","Door/wall/pipe/drain entry points inspected","Temporary seals done for large gaps","Insect activity checked around food",
+        "Professional pest provider identified","Service/monitoring records available","Staff know how to report sightings",
+      ]},
+      { id: "14", title: "14–17. Dead stock / boxes / bales", items: [
+        "Rotten/obsolete stock identified","Decisions KEEP/CLEARANCE/RETURN/QUARANTINE/DISPOSE started","Dead-stock cost estimated",
+        "Empty/broken/wet/pest cartons removed","Cartons not blocking aisles/exits","Cartons in designated area only",
+        "Bales identified & counted","Bales stable & not blocking customers/exits","Bales not creating pest harbourage",
+      ]},
+      { id: "18", title: "18–21. Stockroom / receiving / locations / inventory", items: [
+        "Stockroom understandable from doorway","Clear stockroom walkway","Products categorised/labelled","No abandoned piles/rubbish",
+        "Dedicated receiving area","Deliveries don't block customers","Damaged/expiry checked on receive","Receiving cleared after delivery",
+        "Racks/shelves labelled","Staff understand location system","Inventory spot-check started (20 items)",
+      ]},
+      { id: "22", title: "22–24. Staff behaviour / knowledge / belongings", items: [
+        "Staff don't leave boxes in aisles","Staff return products/packaging properly","Staff clean spills promptly",
+        "Staff report damaged stock & pests","Staff rotate stock / use quarantine","Personal belongings in designated area only",
+        "Staff know expired-food process","Staff know mouse response","Staff know carton destination","Staff know boxes not allowed in aisles",
+      ]},
+      { id: "25", title: "25–29. CX / presentation / pooja / retail / checkout", items: [
+        "Can find products reasonably","Can walk comfortably","Prices visible","Shop smells clean","Shop looks trustworthy",
+        "Would buy food here","Products faced forward / categories grouped","No dead stock on prime space",
+        "Pooja grouped (incense/camphor/wicks/oils/lamps/festival)","Pooja free of random boxes/heavy dust",
+        "General retail categories clear","Checkout clean, no personal items, queue clear",
+      ]},
+      { id: "30", title: "30–36. Waste / cleaning / building / dust / moisture", items: [
+        "Bins available & not overflowing","Waste not accumulating inside","Cleaning tools present & not with food",
+        "Written cleaning schedule exists (or tablet daily used)","Restroom/staff area hygienic if applicable",
+        "Building defects logged","Entrance mat & door seals effective for wind/dust","High-dust areas cleaned more often",
+        "No roof/pipe leaks / damp / mould issues unaddressed","Drainage functioning",
+      ]},
+      { id: "37", title: "37–42. Odour / prices / clearance / management / docs", items: [
+        "Odour sources identified (not masked)","Price labels accurate on sample","Clearance area safe (no unsafe food) if used",
+        "Management knows dead/expired/damaged stock values roughly","Cleaning checklist records kept",
+        "Pest records kept","Disposal/receiving records kept","Action register in use",
+      ]},
+    ];
+
+    const SCORE_KEYS = [
+      ["safety","Safety"],["food","Food safety"],["pest","Pest control"],["clean","Cleanliness"],
+      ["walk","Customer walkways"],["stock","Stock organisation"],["dead","Dead stock"],["storage","Storage"],
+      ["staff","Staff discipline"],["cx","Customer experience"],["building","Building condition"],
+      ["inventory","Inventory control"],["waste","Waste management"],["checkout","Checkout"],["docs","Documentation"],
+    ];
+
+    function blankState() {
+      return {
+        date, inspector: "", items: {}, scores: {}, firstImpression: "", buyFood: "", twelveMonths: "", biggest5: "", total: null,
+      };
+    }
+
+    function getState() {
+      const db = App.loadDB();
+      if (!db.master[date]) {
+        db.master[date] = blankState();
+        App.saveDB(db);
+      }
+      return db.master[date];
+    }
+
+    let state = getState();
+
+    function allIds() {
+      const ids = [];
+      SECTIONS.forEach(sec => sec.items.forEach((_, i) => ids.push(`${sec.id}_${i}`)));
+      return ids;
+    }
+
+    function bandFor(total) {
+      if (total <= 30) return "Critical";
+      if (total <= 45) return "Poor";
+      if (total <= 60) return "Improve";
+      if (total <= 69) return "Good";
+      return "Excellent";
+    }
+
+    function persist() {
+      state.inspector = document.getElementById("inspector").value.trim();
+      state.firstImpression = document.getElementById("firstImpression").value;
+      state.twelveMonths = document.getElementById("twelveMonths").value;
+      state.biggest5 = document.getElementById("biggest5").value;
+      let total = 0;
+      SCORE_KEYS.forEach(([k]) => total += Number(state.scores[k] || 0));
+      state.total = total;
+      const db = App.loadDB();
+      db.master[date] = state;
+      App.saveDB(db);
+      App.setSavePill("Saved ✓", true);
+      const answered = App.countAnswered(state.items, allIds());
+      App.updateProgress(document.getElementById("progBar"), document.getElementById("progText"), answered, allIds().length);
+      document.getElementById("totalScore").textContent = total;
+      document.getElementById("band").textContent = bandFor(total);
+      let crit = 0;
+      Object.values(state.items).forEach(v => { if (v.value === "critical") crit++; });
+      document.getElementById("critCount").textContent = crit;
+    }
+
+    function maybeAction(text, value, note) {
+      if (value !== "critical" && value !== "major") return;
+      if (!note || !note.trim()) return;
+      App.addAction({
+        problem: text,
+        severity: value === "critical" ? "P0" : "P1",
+        location: "Master audit",
+        action: note.trim(),
+        owner: state.inspector || "Owner",
+        deadline: App.todayISO(),
+      });
+      App.toast("Action added");
+    }
+
+    const root = document.getElementById("sections");
+    SECTIONS.forEach((sec, idx) => {
+      const det = document.createElement("details");
+      det.className = "section";
+      if (idx === 0) det.open = true;
+      const ids = sec.items.map((_, i) => `${sec.id}_${i}`);
+      const summary = document.createElement("summary");
+      const count = () => App.countAnswered(state.items, ids);
+      summary.innerHTML = `<span>${sec.title}</span><span class="badge">${count()}/${ids.length}</span>`;
+      const body = document.createElement("div");
+      body.className = "body";
+      sec.items.forEach((text, i) => {
+        const id = `${sec.id}_${i}`;
+        const cur = state.items[id] || { value: "", note: "" };
+        body.appendChild(App.createCheckItem({
+          id, text, mode: "status",
+          value: cur.value, note: cur.note,
+          getValue: () => (state.items[id] || {}).value,
+          onUpdate: ({ value, note }) => {
+            const prev = state.items[id] || {};
+            state.items[id] = { value, note };
+            persist();
+            const badge = summary.querySelector(".badge");
+            badge.textContent = `${count()}/${ids.length}`;
+            badge.classList.toggle("done", count() === ids.length);
+            if (value && value !== prev.value) maybeAction(text, value, note);
+          },
+        }));
+      });
+      det.appendChild(summary);
+      det.appendChild(body);
+      root.appendChild(det);
+    });
+
+    const scoreGrid = document.getElementById("scoreGrid");
+    SCORE_KEYS.forEach(([k, label]) => {
+      const lab = document.createElement("div");
+      lab.textContent = label;
+      const input = document.createElement("input");
+      input.type = "number"; input.min = 0; input.max = 5;
+      input.value = state.scores[k] ?? "";
+      input.onchange = () => { state.scores[k] = Math.max(0, Math.min(5, Number(input.value || 0))); persist(); };
+      scoreGrid.appendChild(lab);
+      scoreGrid.appendChild(input);
+    });
+
+    const buy = document.getElementById("buyFood");
+    const paintBuy = () => App.renderRating(buy, state.buyFood, (v) => { state.buyFood = v; persist(); paintBuy(); }, "yesno");
+    paintBuy();
+
+    document.getElementById("inspector").value = state.inspector || "";
+    document.getElementById("firstImpression").value = state.firstImpression || "";
+    document.getElementById("twelveMonths").value = state.twelveMonths || "";
+    document.getElementById("biggest5").value = state.biggest5 || "";
+    ["inspector","firstImpression","twelveMonths","biggest5"].forEach(id => {
+      document.getElementById(id).oninput = persist;
+    });
+
+    document.getElementById("btnNew").onclick = () => {
+      if (!confirm("Reset today's master draft on this tablet?")) return;
+      state = blankState();
+      const db = App.loadDB();
+      db.master[date] = state;
+      App.saveDB(db);
+      location.reload();
+    };
+
+    persist();
+    document.getElementById("btnSave").onclick = () => { persist(); App.toast("Master audit saved"); };
+    document.getElementById("btnExport").onclick = () => App.exportRecord("Master", state);
+  </script>
+</body>
+</html>

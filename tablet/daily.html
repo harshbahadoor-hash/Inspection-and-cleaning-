@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b3d2e" />
+  <title>Daily Checklist · Tablet</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./app.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div>
+      <h1>Daily checklist</h1>
+      <div class="sub"><span data-store-name>Store</span> · <span id="dateLabel"></span></div>
+    </div>
+    <div class="save-pill" id="savePill">Unsaved</div>
+  </header>
+
+  <main class="wrap">
+    <div class="card">
+      <label class="field">Staff name
+        <input id="staffName" type="text" placeholder="Who is filling this?" />
+      </label>
+      <div class="progress"><span id="progBar"></span></div>
+      <div class="hint" id="progText">0%</div>
+    </div>
+
+    <div class="tabs" id="tabs">
+      <button type="button" class="active" data-tab="opening">Opening</button>
+      <button type="button" data-tab="midday">Midday</button>
+      <button type="button" data-tab="closing">Closing</button>
+      <button type="button" data-tab="food">Food ×5</button>
+      <button type="button" data-tab="alerts">Alerts</button>
+    </div>
+
+    <section id="panel-opening"></section>
+    <section id="panel-midday" class="hidden"></section>
+    <section id="panel-closing" class="hidden"></section>
+
+    <section id="panel-food" class="hidden">
+      <div class="card">
+        <h2>Daily food spot-check</h2>
+        <p class="hint">Pick 5 random food items (front/back/top/bottom).</p>
+        <div id="foodRows"></div>
+      </div>
+    </section>
+
+    <section id="panel-alerts" class="hidden">
+      <div class="card">
+        <h2>Pest / dirt alerts</h2>
+        <p class="hint">Any tick = report same day. Do not hide it.</p>
+        <div id="alertRows"></div>
+        <label class="field">Alert notes / location
+          <textarea id="alertNotes" placeholder="Where found and what you did"></textarea>
+        </label>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-bar">
+    <a class="btn btn-ghost" href="./index.html">Home</a>
+    <button class="btn btn-secondary" id="btnExport" type="button">Export</button>
+    <button class="btn btn-primary" id="btnSave" type="button">Save</button>
+  </nav>
+
+  <script src="./app.js"></script>
+  <script>
+    const App = StoreApp;
+    App.wireSettingsBasics();
+    const date = App.todayISO();
+    document.getElementById("dateLabel").textContent = date;
+
+    const OPENING = [
+      ["o1", "Door closes; seals OK; entrance mat present & cleaned"],
+      ["o2", "Sweep outside pavement strip + entrance inside"],
+      ["o3", "Walkways clear — no boxes/bales/loose products"],
+      ["o4", "Exits & fire extinguisher path clear"],
+      ["o5", "Lights/fans OK; checkout clean; no personal items"],
+      ["o6", "Food glance: no leaking/swollen/chewed packs on display"],
+      ["o7", "Smell check; bins OK; quarantine undisturbed"],
+      ["o8", "Overnight pest evidence checked (isolate + report if found)"],
+    ];
+    const MIDDAY = [
+      ["m1", "All aisles still passable for two people"],
+      ["m2", "Remove boxes/cartons left in aisles"],
+      ["m3", "Re-sweep entrance if windy/dusty; clean spills"],
+      ["m4", "Food/pooja tidy; damaged packs to quarantine"],
+      ["m5", "Checkout queue + receiving not blocking customers"],
+      ["m6", "Staff personal items only in staff area"],
+    ];
+    const CLOSING = [
+      ["c1", "Final aisle walk clear for morning"],
+      ["c2", "Empty cartons to carton area only"],
+      ["c3", "Sweep floors; mop sticky areas"],
+      ["c4", "Expired/damaged food to quarantine + note"],
+      ["c5", "Checkout cleaned & secured; bins emptied"],
+      ["c6", "No open food on counters; stockroom walkway OK"],
+      ["c7", "Doors closed; pest sightings logged; manager informed of majors"],
+    ];
+    const ALERTS = [
+      ["a1", "Mouse droppings"],
+      ["a2", "Chewed packaging"],
+      ["a3", "Live/dead insect cluster"],
+      ["a4", "Strong bad smell"],
+      ["a5", "Standing water / leak"],
+      ["a6", "Outside rubbish / pest harbourage"],
+    ];
+
+    const db = App.loadDB();
+    if (!db.daily[date]) {
+      db.daily[date] = { date, staffName: "", items: {}, food: [], alertNotes: "", progress: 0 };
+      App.saveDB(db);
+    }
+    let state = db.daily[date];
+
+    function persist() {
+      const allIds = [...OPENING, ...MIDDAY, ...CLOSING, ...ALERTS].map(x => x[0]);
+      const answered = App.countAnswered(state.items, allIds);
+      const total = allIds.length;
+      state.progress = total ? Math.round(answered / total * 100) : 0;
+      state.staffName = document.getElementById("staffName").value.trim();
+      state.alertNotes = document.getElementById("alertNotes").value;
+      const latest = App.loadDB();
+      latest.daily[date] = state;
+      App.saveDB(latest);
+      App.setSavePill("Saved ✓", true);
+      App.updateProgress(document.getElementById("progBar"), document.getElementById("progText"), answered, total);
+    }
+
+    function maybeAction(id, text, value, note) {
+      if (!["issue", "critical", "major"].includes(value) && value !== "no") return;
+      if (!note || !note.trim()) return;
+      const sev = value === "critical" ? "P0" : value === "major" || value === "issue" ? "P1" : "P2";
+      App.addAction({
+        problem: text,
+        severity: sev,
+        location: "Daily checklist",
+        action: note.trim(),
+        owner: state.staffName || "Duty staff",
+        deadline: App.todayISO(),
+      });
+      App.toast("Action added");
+    }
+
+    function mountList(panelId, list) {
+      const panel = document.getElementById(panelId);
+      panel.innerHTML = "";
+      const card = document.createElement("div");
+      card.className = "card";
+      list.forEach(([id, text]) => {
+        const cur = state.items[id] || { value: "", note: "" };
+        card.appendChild(App.createCheckItem({
+          id, text, mode: "done",
+          value: cur.value,
+          note: cur.note,
+          getValue: () => (state.items[id] || {}).value,
+          onUpdate: ({ value, note }) => {
+            const prev = state.items[id] || {};
+            state.items[id] = { value, note };
+            persist();
+            if (value && value !== prev.value) maybeAction(id, text, value, note);
+          },
+        }));
+      });
+      panel.appendChild(card);
+    }
+
+    function mountFood() {
+      const wrap = document.getElementById("foodRows");
+      wrap.innerHTML = "";
+      if (!state.food || state.food.length !== 5) {
+        state.food = Array.from({ length: 5 }, () => ({ product: "", dateOk: "", packOk: "", action: "" }));
+      }
+      state.food.forEach((row, i) => {
+        const box = document.createElement("div");
+        box.className = "check-item";
+        box.innerHTML = `<div class="q">Item ${i + 1}</div>`;
+        const p = document.createElement("label");
+        p.className = "field";
+        p.innerHTML = `Product<input type="text" />`;
+        p.querySelector("input").value = row.product || "";
+        p.querySelector("input").oninput = (e) => { state.food[i].product = e.target.value; persist(); };
+        const drow = document.createElement("div");
+        drow.style.marginBottom = "8px";
+        const prow = document.createElement("div");
+        const paint = () => {
+          App.renderRating(drow, state.food[i].dateOk, (v) => { state.food[i].dateOk = v; persist(); paint(); }, "yesno");
+          App.renderRating(prow, state.food[i].packOk, (v) => { state.food[i].packOk = v; persist(); paint2(); }, "yesno");
+        };
+        const paint2 = paint;
+        const dlabel = document.createElement("div");
+        dlabel.style.fontWeight = "700";
+        dlabel.style.margin = "8px 0 6px";
+        dlabel.textContent = "Date OK?";
+        const plabel = document.createElement("div");
+        plabel.style.fontWeight = "700";
+        plabel.style.margin = "8px 0 6px";
+        plabel.textContent = "Pack OK?";
+        const act = document.createElement("label");
+        act.className = "field";
+        act.innerHTML = `Action if not<input type="text" />`;
+        act.querySelector("input").value = row.action || "";
+        act.querySelector("input").oninput = (e) => { state.food[i].action = e.target.value; persist(); };
+        box.appendChild(p);
+        box.appendChild(dlabel);
+        box.appendChild(drow);
+        box.appendChild(plabel);
+        box.appendChild(prow);
+        box.appendChild(act);
+        wrap.appendChild(box);
+        paint();
+      });
+    }
+
+    function mountAlerts() {
+      const panel = document.getElementById("alertRows");
+      panel.innerHTML = "";
+      ALERTS.forEach(([id, text]) => {
+        const cur = state.items[id] || { value: "", note: "" };
+        panel.appendChild(App.createCheckItem({
+          id, text, mode: "yesno",
+          value: cur.value === "done" ? "yes" : cur.value === "issue" ? "no" : cur.value,
+          note: cur.note,
+          getValue: () => (state.items[id] || {}).value,
+          onUpdate: ({ value, note }) => {
+            state.items[id] = { value, note };
+            persist();
+            if (value === "yes") {
+              App.addAction({
+                problem: "ALERT: " + text,
+                severity: "P0",
+                location: note || "See daily alerts",
+                action: "Investigate / isolate / report manager",
+                owner: state.staffName || "Duty staff",
+                deadline: App.todayISO(),
+              });
+              App.toast("P0 action added");
+            }
+          },
+        }));
+      });
+    }
+
+    mountList("panel-opening", OPENING);
+    mountList("panel-midday", MIDDAY);
+    mountList("panel-closing", CLOSING);
+    mountFood();
+    mountAlerts();
+
+    document.getElementById("staffName").value = state.staffName || "";
+    document.getElementById("alertNotes").value = state.alertNotes || "";
+    document.getElementById("staffName").oninput = persist;
+    document.getElementById("alertNotes").oninput = persist;
+    persist();
+
+    document.getElementById("tabs").onclick = (e) => {
+      const btn = e.target.closest("button[data-tab]");
+      if (!btn) return;
+      document.querySelectorAll("#tabs button").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      ["opening","midday","closing","food","alerts"].forEach(t => {
+        document.getElementById("panel-" + t).classList.toggle("hidden", t !== btn.dataset.tab);
+      });
+    };
+
+    document.getElementById("btnSave").onclick = () => { persist(); App.toast("Daily saved on tablet"); };
+    document.getElementById("btnExport").onclick = () => App.exportRecord("Daily", state);
+  </script>
+</body>
+</html>

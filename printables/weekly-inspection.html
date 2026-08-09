@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Weekly Store Inspection</title>
+  <style>
+    :root { --ink:#1a1a1a; --accent:#0b3d2e; --paper:#f7f4ef; }
+    body { font-family:"Segoe UI","Helvetica Neue",Arial,sans-serif; color:var(--ink); background:var(--paper); margin:0; padding:16px; font-size:11.5px; line-height:1.3; }
+    h1 { font-size:18px; color:var(--accent); margin:0 0 4px; }
+    h2 { font-size:13px; margin:12px 0 4px; border-bottom:2px solid var(--accent); }
+    table { width:100%; border-collapse:collapse; margin-bottom:6px; }
+    th, td { border:1px solid #333; padding:3px 5px; vertical-align:top; }
+    th { background:#e4efe9; text-align:left; }
+    .meta { display:grid; grid-template-columns:1fr 1fr 1fr; gap:4px 10px; margin-bottom:8px; }
+    .meta div { border-bottom:1px dotted #999; }
+    .box { width:11px; height:11px; border:1.5px solid #000; display:inline-block; margin-right:3px; vertical-align:middle; }
+    @media print { body { background:#fff; padding:0; } .noprint{display:none;} table{break-inside:avoid;} }
+  </style>
+</head>
+<body>
+  <p class="noprint">Print weekly. Attach Action Register page for open items.</p>
+  <h1>Weekly Store Inspection</h1>
+  <p>Safety · Walkways · Food · Pests · Stock · Staff · Customer trust</p>
+  <div class="meta">
+    <div>Store: ____________________</div>
+    <div>Date: ____________</div>
+    <div>Inspector: ____________</div>
+    <div>Manager: ____________________</div>
+    <div>Start: ______</div>
+    <div>End: ______</div>
+  </div>
+
+  <h2>1. Safety (any Critical = fix now)</h2>
+  <table>
+    <tr><th>Check</th><th>P</th><th>Mi</th><th>Ma</th><th>C</th><th>Notes</th></tr>
+    <tr><td>Entrance / exits / fire gear clear</td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>No unstable stacks / fall hazards</td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>No electrical / leak / slip / glass hazards</td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>Backroom staff movement safe</td><td></td><td></td><td></td><td></td><td></td></tr>
+  </table>
+
+  <h2>2. Entrance &amp; dust/wind</h2>
+  <table>
+    <tr><th>Check</th><th>OK?</th><th>Notes</th></tr>
+    <tr><td>Outside pavement, rubbish, rodent holes, shopfront</td><td>Y/N</td><td></td></tr>
+    <tr><td>Door seals / under-door gap / mat effective</td><td>Y/N</td><td></td></tr>
+    <tr><td>No stock/boxes at entrance</td><td>Y/N</td><td></td></tr>
+  </table>
+
+  <h2>3. Walkways — basket test</h2>
+  <p>
+    <span class="box"></span> Walk without sideways turn
+    <span class="box"></span> Two people can pass
+    <span class="box"></span> No boxes/bales in aisles
+    <span class="box"></span> Clear entrance→checkout→exit
+  </p>
+  <p>Basket test pass? <span class="box"></span> YES <span class="box"></span> NO — Action: _______________________________</p>
+
+  <h2>4. Cleanliness &amp; odour</h2>
+  <table>
+    <tr><th>Zone</th><th>Floor</th><th>Under shelf</th><th>Dust/cobweb</th><th>Notes</th></tr>
+    <tr><td>Sales / food / pooja</td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>Checkout / stockroom / entrance</td><td></td><td></td><td></td><td></td></tr>
+  </table>
+  <p>Droppings / insects / bad smell? Location + action: _______________________________</p>
+
+  <h2>5. Food safety</h2>
+  <p>
+    <span class="box"></span> Food off floor, away from chemicals/rubbish
+    <span class="box"></span> No leaking/swollen/chewed packs on sale
+    <span class="box"></span> Expired removed · FEFO OK
+    <span class="box"></span> Quarantine marked &amp; separate
+  </p>
+  <table>
+    <tr><th>#</th><th>Product</th><th>Expiry</th><th>OK?</th><th>Action</th></tr>
+    <tr><td>1</td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>2</td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>3</td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>4</td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>5</td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>6</td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>7</td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>8</td><td></td><td></td><td></td><td></td></tr>
+  </table>
+
+  <h2>6. Pests</h2>
+  <p>Evidence: <span class="box"></span> mouse <span class="box"></span> droppings <span class="box"></span> gnaw <span class="box"></span> insects <span class="box"></span> none</p>
+  <p>Hotspots checked (under/behind shelves, fridge, stockroom, drains, doors, rubbish, outside): <span class="box"></span></p>
+  <p>Contractor / monitoring / entry seals up to date? Y/N ____ Notes: ____________________</p>
+
+  <h2>7. Stock / cartons / dead stock</h2>
+  <p>
+    <span class="box"></span> Cartons controlled
+    <span class="box"></span> Bales safe &amp; not in paths
+    <span class="box"></span> Stockroom understandable
+    <span class="box"></span> Receiving cleared
+    <span class="box"></span> Dead/rotten pulled
+  </p>
+
+  <h2>8. Pooja / retail / checkout</h2>
+  <p>
+    <span class="box"></span> Pooja grouped &amp; dusty boxes removed
+    <span class="box"></span> Prices visible
+    <span class="box"></span> Checkout clean &amp; approachable
+  </p>
+
+  <h2>9. Staff (no warning)</h2>
+  <p>Behaviours OK? aisles/cartons/spills/pests/personal items/quarantine: Y/N ____</p>
+  <p>Q: expired food? mouse? empty cartons? boxes in aisle OK? (expect NO) FEFO?</p>
+  <p>Answers OK? Y/N ____ Retrain: ________________________________</p>
+
+  <h2>10. Customer trust</h2>
+  <p>Walk easy? Smell OK? Buy food here? Looks managed? Y/N ____ First 10 sec: ____________________</p>
+
+  <h2>Score /35</h2>
+  <table>
+    <tr><th>Safety/walk</th><th>Clean/dust</th><th>Food</th><th>Pest</th><th>Stock</th><th>Staff</th><th>CX</th><th>Total</th></tr>
+    <tr><td>/5</td><td>/5</td><td>/5</td><td>/5</td><td>/5</td><td>/5</td><td>/5</td><td>/35</td></tr>
+  </table>
+  <p>0–14 Critical · 15–21 Poor · 22–28 Needs improvement · 29–32 Good · 33–35 Excellent</p>
+
+  <h2>Top actions this week</h2>
+  <table>
+    <tr><th>#</th><th>Problem</th><th>Sev</th><th>Action</th><th>Owner</th><th>Deadline</th><th>Done</th></tr>
+    <tr><td>1</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>2</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>3</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>4</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>5</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+  </table>
+  <p>If nothing for 30 days, what worsens fastest? ________________________________</p>
+  <p>Inspector sign: __________ Manager sign: __________</p>
+</body>
+</html>
