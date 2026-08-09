@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b3d2e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Store Inspection Tablet</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon.svg" />
+  <link rel="stylesheet" href="./app.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div>
+      <h1 data-store-name>Store Inspection</h1>
+      <div class="sub">Tablet app · Offline drafts · Walk & tap</div>
+    </div>
+    <div class="save-pill saved" id="statusPill">Ready</div>
+  </header>
+
+  <main class="wrap">
+    <div class="stat-row">
+      <div class="stat"><div class="n" id="statOpenActions">0</div><div class="l">Open actions</div></div>
+      <div class="stat"><div class="n" id="statDaily">—</div><div class="l">Today daily</div></div>
+      <div class="stat"><div class="n" id="statScore">—</div><div class="l">Last master</div></div>
+    </div>
+
+    <div class="card">
+      <h2>Start inspection</h2>
+      <p class="hint">Use Daily every day. Weekly every week. Master for recovery / monthly scoring.</p>
+      <div class="grid cols-2">
+        <a class="home-tile accent" href="./daily.html"><strong>Daily checklist</strong><span>Opening · Midday · Closing · Food spot-check</span></a>
+        <a class="home-tile accent" href="./weekly.html"><strong>Weekly inspection</strong><span>Safety, pests, food, staff, score /35</span></a>
+        <a class="home-tile warn" href="./master.html"><strong>Master full audit</strong><span>50-section recovery audit · score /75</span></a>
+        <a class="home-tile danger" href="./actions.html"><strong>Action register</strong><span>P0–P4 problems with owners & deadlines</span></a>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Quick tools</h2>
+      <div class="grid cols-2">
+        <a class="home-tile" href="./pest.html"><strong>Pest log</strong><span>Sightings + entry points</span></a>
+        <a class="home-tile" href="./deadstock.html"><strong>Dead stock</strong><span>KEEP / CLEARANCE / DISPOSE</span></a>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Store settings</h2>
+      <label class="field">Store name
+        <input id="storeName" type="text" placeholder="e.g. Shri Pooja Corner Store" />
+      </label>
+      <div class="grid cols-2">
+        <button class="btn btn-primary" id="btnSaveSettings" type="button">Save settings</button>
+        <button class="btn btn-secondary" id="btnExportAll" type="button">Export all data</button>
+      </div>
+      <p class="hint" style="margin-top:12px">Install: Browser menu → <strong>Add to Home Screen</strong> for full-screen offline use. Backup with Export every Sunday.</p>
+      <p class="hint">Plan: see <code>docs/02-TABLET-USAGE-PLAN.md</code> in the project.</p>
+    </div>
+
+    <div class="card">
+      <h2>How to use on this tablet</h2>
+      <ol>
+        <li>Charge tablet at checkout; carry it for walks.</li>
+        <li>Staff: complete Daily 3× (open / midday / close).</li>
+        <li>Manager: Weekly + clear Action register.</li>
+        <li>Owner: Master audit during recovery, then monthly.</li>
+        <li>Any Critical/Major → add Action with owner + deadline.</li>
+        <li>Do not reverse order: Safety → Food/Pest → Aisles → Dead stock → Clean → Organise.</li>
+      </ol>
+    </div>
+  </main>
+
+  <nav class="bottom-bar">
+    <a class="btn btn-primary" href="./daily.html">Daily</a>
+    <a class="btn btn-secondary" href="./weekly.html">Weekly</a>
+    <a class="btn btn-secondary" href="./actions.html">Actions</a>
+  </nav>
+
+  <script src="./app.js"></script>
+  <script>
+    const { loadDB, saveDB, toast, exportRecord, wireSettingsBasics, todayISO } = StoreApp;
+    wireSettingsBasics();
+
+    function refresh() {
+      const db = loadDB();
+      document.getElementById("storeName").value = db.settings.storeName || "";
+      document.getElementById("statOpenActions").textContent = db.actions.filter(a => a.status !== "done").length;
+      const daily = db.daily[todayISO()];
+      document.getElementById("statDaily").textContent = daily && daily.progress ? daily.progress + "%" : "—";
+      const masters = Object.values(db.master || {});
+      const last = masters.sort((a,b) => (b.date||"").localeCompare(a.date||""))[0];
+      document.getElementById("statScore").textContent = last && last.total != null ? last.total + "/75" : "—";
+    }
+
+    document.getElementById("btnSaveSettings").onclick = () => {
+      const db = loadDB();
+      db.settings.storeName = document.getElementById("storeName").value.trim();
+      saveDB(db);
+      wireSettingsBasics();
+      toast("Settings saved");
+      refresh();
+    };
+
+    document.getElementById("btnExportAll").onclick = () => {
+      exportRecord("ALL", loadDB());
+    };
+
+    refresh();
+  </script>
+</body>
+</html>

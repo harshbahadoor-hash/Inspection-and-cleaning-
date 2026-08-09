@@ -8,12 +8,17 @@ This pack is a **full store recovery + hygiene + pest + food-safety + stock + st
 
 ## Quick start (what to do)
 
-1. Read [`docs/00-HOW-TO-USE.md`](docs/00-HOW-TO-USE.md)  
-2. Read [`docs/01-WHAT-TO-DO-SUGGESTIONS.md`](docs/01-WHAT-TO-DO-SUGGESTIONS.md)  
-3. Follow [`recovery/RECOVERY-PLAN.md`](recovery/RECOVERY-PLAN.md) in order (safety → food/pest → clutter → dead stock → deep clean → organise → staff)  
-4. Print daily/weekly sheets from [`printables/`](printables/)  
-5. Run [`checklists/01-MASTER-FULL-STORE-AUDIT.md`](checklists/01-MASTER-FULL-STORE-AUDIT.md) once for your baseline score  
-6. Log every fix in [`forms/ACTION-REGISTER.md`](forms/ACTION-REGISTER.md)  
+### On a tablet (recommended)
+1. Read [`docs/02-TABLET-USAGE-PLAN.md`](docs/02-TABLET-USAGE-PLAN.md)  
+2. On the tablet browser open [`tablet/index.html`](tablet/index.html)  
+3. Browser menu → **Add to Home Screen** (works offline after first load over http)  
+4. Enter store name → use **Daily** every day → **Weekly** every week → **Master** for recovery  
+5. Clear **Actions** daily (P0/P1 first) · Export backup every Sunday  
+
+### Paper / Markdown backup
+1. Read [`docs/00-HOW-TO-USE.md`](docs/00-HOW-TO-USE.md) and [`docs/01-WHAT-TO-DO-SUGGESTIONS.md`](docs/01-WHAT-TO-DO-SUGGESTIONS.md)  
+2. Follow [`recovery/RECOVERY-PLAN.md`](recovery/RECOVERY-PLAN.md)  
+3. Print [`printables/`](printables/) or fill Markdown checklists/forms  
 
 ---
 
@@ -42,12 +47,25 @@ This pack is a **full store recovery + hygiene + pest + food-safety + stock + st
 | [`docs/00-HOW-TO-USE.md`](docs/00-HOW-TO-USE.md) | How the system fits together |
 | [`docs/01-WHAT-TO-DO-SUGGESTIONS.md`](docs/01-WHAT-TO-DO-SUGGESTIONS.md) | Practical suggestions for your situation |
 
+### Tablet app (walk the shop and tap)
+| File | Use |
+|------|-----|
+| [`tablet/index.html`](tablet/index.html) | Home dashboard |
+| [`tablet/daily.html`](tablet/daily.html) | Opening / midday / closing + food alerts |
+| [`tablet/weekly.html`](tablet/weekly.html) | Weekly inspection + score /35 |
+| [`tablet/master.html`](tablet/master.html) | Full recovery audit + score /75 |
+| [`tablet/actions.html`](tablet/actions.html) | Action register |
+| [`tablet/pest.html`](tablet/pest.html) | Pest sightings + entry points |
+| [`tablet/deadstock.html`](tablet/deadstock.html) | Dead-stock decisions |
+| [`docs/02-TABLET-USAGE-PLAN.md`](docs/02-TABLET-USAGE-PLAN.md) | Detailed tablet rollout plan |
+
 ### Printables (open in browser → Print)
 | File | Use |
 |------|-----|
 | [`printables/daily-checklist.html`](printables/daily-checklist.html) | One-page daily sheet |
 | [`printables/weekly-inspection.html`](printables/weekly-inspection.html) | Weekly inspection sheet |
 | [`printables/staff-wall-rules.html`](printables/staff-wall-rules.html) | Wall poster — 8 staff rules |
+| [`printables/quarantine-labels.html`](printables/quarantine-labels.html) | Quarantine cut-out labels |
 
 ---
 

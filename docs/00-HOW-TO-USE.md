@@ -111,6 +111,17 @@ When the shop is this bad, aesthetics come last.
 
 ---
 
-## Print tip
+## Tablet (preferred for daily use)
 
-Print `printables/` HTML files and laminate daily/weekly sheets. Keep the master audit in a binder. Fill action register in ink; photo findings with your phone and log them in `forms/PHOTO-LOG.md`.
+Use the walk-and-tap app in `tablet/`:
+
+1. Open `tablet/index.html` on the store tablet  
+2. **Add to Home Screen** for app-like use  
+3. Staff → Daily · Manager → Weekly + Actions · Owner → Master  
+4. Full rollout steps: `docs/02-TABLET-USAGE-PLAN.md`
+
+Drafts save on the tablet automatically. Export JSON every Sunday as backup.
+
+## Print tip (backup)
+
+Print `printables/` HTML files and laminate daily/weekly sheets. Keep the master audit in a binder if the tablet is unavailable. Photo findings with phone/tablet camera and log them in `forms/PHOTO-LOG.md`.
