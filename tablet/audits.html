@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b3d2e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Specialty Audits Hub</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./app.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div>
+      <h1>Specialty audits</h1>
+      <div class="sub"><span data-store-name>Store</span> · 12 targeted checklists</div>
+    </div>
+    <div class="save-pill saved">Hub</div>
+  </header>
+  <main class="wrap">
+    <div class="priority-banner" id="dueBanner"></div>
+    <div class="card">
+      <h2>Quick tools</h2>
+      <div class="grid cols-2">
+        <a class="home-tile accent" href="./quiz.html"><strong>Staff quiz</strong><span>7 knowledge questions · score saved</span></a>
+        <a class="home-tile" href="./spotcheck.html"><strong>Spot-check randomizer</strong><span>Pick a zone & walk it now</span></a>
+      </div>
+    </div>
+    <div class="card">
+      <h2>All audits</h2>
+      <p class="hint">Tap to run. Due badges use each audit’s cadence. Critical/Major findings create Actions automatically.</p>
+      <div id="list" class="grid cols-2"></div>
+    </div>
+  </main>
+  <script src="./app.js"></script>
+  <script src="./audits-data.js"></script>
+  <script>
+    const App = StoreApp;
+    App.wireSettingsBasics();
+    App.renderBottomNav("more");
+    const rows = App.dueAuditsSummary();
+    const due = rows.filter(r => r.due.due);
+    document.getElementById("dueBanner").innerHTML = due.length
+      ? `<strong>${due.length} audit(s) due:</strong> ${due.map(d => App.escapeHtml(d.audit.name)).join(" · ")}`
+      : `<strong>All specialty cadences OK</strong> — still run after incidents (pest, delivery, festival).`;
+
+    const list = document.getElementById("list");
+    rows.forEach(({ audit, latest, due }) => {
+      const a = document.createElement("a");
+      a.className = "home-tile " + (due.due ? "danger" : "accent");
+      a.href = "./audit-runner.html?id=" + encodeURIComponent(audit.id);
+      const last = latest && latest.state ? `${latest.state.total != null ? latest.state.total + "/" + audit.scoreMax : "—"} · ${latest.state.date || ""}` : "Never run";
+      a.innerHTML = `<strong></strong><span></span>`;
+      a.querySelector("strong").textContent = audit.name;
+      a.querySelector("span").textContent = `${audit.cadence} · ${due.label} · Last: ${last}`;
+      list.appendChild(a);
+    });
+  </script>
+</body>
+</html>

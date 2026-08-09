@@ -30,7 +30,7 @@
 
   function defaultDB() {
     return {
-      version: 2,
+      version: 3,
       settings: {
         storeName: "",
         managerPin: "",
@@ -49,6 +49,8 @@
       disposal: [],
       scorecards: {},
       stations: [],
+      specialty: {},
+      quizzes: {},
     };
   }
 
@@ -80,7 +82,9 @@
     db.disposal = db.disposal || [];
     db.scorecards = db.scorecards || {};
     db.stations = db.stations || [];
-    db.version = 2;
+    db.specialty = db.specialty || {};
+    db.quizzes = db.quizzes || {};
+    db.version = Math.max(3, db.version || 3);
     return db;
   }
 
@@ -161,47 +165,6 @@
     toast("Exported JSON");
   }
 
-  function buildTextSummary(db) {
-    db = db || loadDB();
-    const open = db.actions.filter((a) => a.status !== "done");
-    const p0 = open.filter((a) => a.severity === "P0" || a.severity === "P1");
-    const overdue = open.filter((a) => a.deadline && a.deadline < todayISO());
-    const daily = db.daily[todayISO()];
-    const weeklies = Object.values(db.weekly || {}).sort((a, b) => (b.date || "").localeCompare(a.date || ""));
-    const masters = Object.values(db.master || {}).sort((a, b) => (b.date || "").localeCompare(a.date || ""));
-    const lastW = weeklies[0];
-    const lastM = masters[0];
-    const pestWeek = (db.pest || []).filter((p) => p.kind === "sighting" && (p.date || "") >= daysAgoISO(7));
-    const deadRs = (db.deadStock || []).reduce((s, r) => s + (Number(r.qty) || 0) * (Number(r.unitCost) || 0), 0);
-    const writeRs = (db.deadStock || [])
-      .filter((r) => r.decision === "DISPOSE" || r.decision === "QUARANTINE")
-      .reduce((s, r) => s + (Number(r.qty) || 0) * (Number(r.unitCost) || 0), 0);
-    const lines = [
-      "STORE INSPECTION SUMMARY",
-      "Store: " + (db.settings.storeName || "—"),
-      "Date: " + todayISO() + " " + nowTime(),
-      "",
-      "TODAY DAILY: " + (daily && daily.progress != null ? daily.progress + "%" : "not started"),
-      "LAST WEEKLY: " + (lastW && lastW.total != null ? lastW.total + "/35" : "—"),
-      "LAST MASTER: " + (lastM && lastM.total != null ? lastM.total + "/75 (" + bandMaster(lastM.total) + ")" : "—"),
-      "",
-      "OPEN ACTIONS: " + open.length,
-      "P0/P1 OPEN: " + p0.length,
-      "OVERDUE: " + overdue.length,
-      "PEST SIGHTINGS (7d): " + pestWeek.length,
-      "DEAD STOCK COST Rs: " + Math.round(deadRs),
-      "WRITE-OFF/QUARANTINE Rs: " + Math.round(writeRs),
-      "",
-      "TOP OPEN P0/P1:",
-    ];
-    p0.slice(0, 8).forEach((a, i) => {
-      lines.push(i + 1 + ". [" + a.severity + "] " + (a.problem || "") + " @ " + (a.location || "") + " due " + (a.deadline || "—"));
-    });
-    if (!p0.length) lines.push("(none)");
-    lines.push("", "Would I buy food here? " + ((lastW && lastW.buyFood) || (lastM && lastM.buyFood) || "—"));
-    return lines.join("\n");
-  }
-
   function exportTextSummary() {
     const text = buildTextSummary();
     downloadText(storeSlug() + "_SUMMARY_" + todayISO() + ".txt", text, "text/plain");
@@ -231,6 +194,13 @@
     if (payload.weekly) merged.weekly = Object.assign({}, current.weekly, payload.weekly);
     if (payload.master) merged.master = Object.assign({}, current.master, payload.master);
     if (payload.scorecards) merged.scorecards = Object.assign({}, current.scorecards, payload.scorecards);
+    if (payload.specialty) {
+      merged.specialty = merged.specialty || {};
+      Object.keys(payload.specialty).forEach((aid) => {
+        merged.specialty[aid] = Object.assign({}, current.specialty[aid] || {}, payload.specialty[aid] || {});
+      });
+    }
+    if (payload.quizzes) merged.quizzes = Object.assign({}, current.quizzes || {}, payload.quizzes || {});
     saveDB(merged);
     toast("Import merged");
     return merged;
@@ -688,6 +658,7 @@
       .filter((r) => r.decision === "DISPOSE" || r.decision === "QUARANTINE")
       .reduce((s, r) => s + (Number(r.qty) || 0) * (Number(r.unitCost) || 0), 0);
     const dailyStreak = calcDailyStreak(db);
+    const specialtyDueCount = typeof dueAuditsSummary === "function" ? dueAuditsSummary().filter((x) => x.due.due).length : 0;
     return {
       open: open.length,
       p0p1: p0p1.length,
@@ -701,6 +672,7 @@
       deadRs: Math.round(deadRs),
       writeRs: Math.round(writeRs),
       dailyStreak,
+      specialtyDueCount,
       buyFood: (weeklies[0] && weeklies[0].buyFood) || (masters[0] && masters[0].buyFood) || "",
       lastBackupISO: db.settings.lastBackupISO || "",
     };
@@ -790,6 +762,125 @@
     });
   }
 
+  function listSpecialtySessions(auditId) {
+    const db = loadDB();
+    const bag = (db.specialty || {})[auditId] || {};
+    return Object.keys(bag).sort().reverse();
+  }
+
+  function getSpecialty(auditId, sessionKey) {
+    const db = loadDB();
+    db.specialty = db.specialty || {};
+    db.specialty[auditId] = db.specialty[auditId] || {};
+    return db.specialty[auditId][sessionKey] || null;
+  }
+
+  function saveSpecialty(auditId, sessionKey, state) {
+    const db = loadDB();
+    db.specialty = db.specialty || {};
+    db.specialty[auditId] = db.specialty[auditId] || {};
+    db.specialty[auditId][sessionKey] = state;
+    saveDB(db);
+  }
+
+  function latestSpecialty(auditId) {
+    const keys = listSpecialtySessions(auditId);
+    if (!keys.length) return null;
+    return { key: keys[0], state: getSpecialty(auditId, keys[0]) };
+  }
+
+  function specialtyDue(audit, latest) {
+    if (!latest || !latest.state) return { due: true, label: "Never run", level: "due" };
+    const last = latest.state.date || (latest.key || "").slice(0, 10);
+    if (!last) return { due: true, label: "Never run", level: "due" };
+    const days = audit.cadenceDays || 7;
+    const next = new Date(last + "T00:00:00");
+    next.setDate(next.getDate() + days);
+    const today = new Date(todayISO() + "T00:00:00");
+    if (today >= next) return { due: true, label: "Due now", level: "due" };
+    const diff = Math.ceil((next - today) / 86400000);
+    return { due: false, label: "OK · next in " + diff + "d", level: "ok" };
+  }
+
+  function scoreSpecialty(state, scoreMax) {
+    const vals = Object.values(state.items || {}).map((x) => x && x.value).filter(Boolean);
+    if (!vals.length) return 0;
+    const pts = vals.map((v) => {
+      if (v === "pass" || v === "done" || v === "yes") return 1;
+      if (v === "minor") return 0.6;
+      if (v === "major" || v === "issue" || v === "no") return 0.25;
+      if (v === "critical") return 0;
+      if (v === "na") return null;
+      return 0.5;
+    }).filter((x) => x != null);
+    if (!pts.length) return 0;
+    const avg = pts.reduce((a, b) => a + b, 0) / pts.length;
+    return Math.round(avg * (scoreMax || 20));
+  }
+
+  function specialtySeries(auditId, n) {
+    const keys = listSpecialtySessions(auditId).slice(0, n).reverse();
+    return keys.map((k) => {
+      const s = getSpecialty(auditId, k);
+      return { label: (s && s.date ? s.date : k).slice(5), value: s && s.total != null ? s.total : null };
+    });
+  }
+
+  function dueAuditsSummary() {
+    if (!window.StoreAudits) return [];
+    return StoreAudits.allAudits().map((a) => {
+      const latest = latestSpecialty(a.id);
+      const due = specialtyDue(a, latest);
+      return { audit: a, latest, due };
+    });
+  }
+
+  function buildTextSummary(db) {
+    db = db || loadDB();
+    const open = db.actions.filter((a) => a.status !== "done");
+    const p0 = open.filter((a) => a.severity === "P0" || a.severity === "P1");
+    const overdue = open.filter((a) => a.deadline && a.deadline < todayISO());
+    const daily = db.daily[todayISO()];
+    const weeklies = Object.values(db.weekly || {}).sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+    const masters = Object.values(db.master || {}).sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+    const lastW = weeklies[0];
+    const lastM = masters[0];
+    const pestWeek = (db.pest || []).filter((p) => p.kind === "sighting" && (p.date || "") >= daysAgoISO(7));
+    const deadRs = (db.deadStock || []).reduce((s, r) => s + (Number(r.qty) || 0) * (Number(r.unitCost) || 0), 0);
+    const writeRs = (db.deadStock || [])
+      .filter((r) => r.decision === "DISPOSE" || r.decision === "QUARANTINE")
+      .reduce((s, r) => s + (Number(r.qty) || 0) * (Number(r.unitCost) || 0), 0);
+    const due = dueAuditsSummary().filter((x) => x.due.due);
+    const lines = [
+      "STORE INSPECTION SUMMARY",
+      "Store: " + (db.settings.storeName || "—"),
+      "Date: " + todayISO() + " " + nowTime(),
+      "",
+      "TODAY DAILY: " + (daily && daily.progress != null ? daily.progress + "%" : "not started"),
+      "LAST WEEKLY: " + (lastW && lastW.total != null ? lastW.total + "/35" : "—"),
+      "LAST MASTER: " + (lastM && lastM.total != null ? lastM.total + "/75 (" + bandMaster(lastM.total) + ")" : "—"),
+      "",
+      "OPEN ACTIONS: " + open.length,
+      "P0/P1 OPEN: " + p0.length,
+      "OVERDUE: " + overdue.length,
+      "PEST SIGHTINGS (7d): " + pestWeek.length,
+      "DEAD STOCK COST Rs: " + Math.round(deadRs),
+      "WRITE-OFF/QUARANTINE Rs: " + Math.round(writeRs),
+      "SPECIALTY AUDITS DUE: " + due.length,
+      "",
+      "DUE AUDITS:",
+    ];
+    due.slice(0, 8).forEach((d, i) => lines.push(i + 1 + ". " + d.audit.name));
+    if (!due.length) lines.push("(none)");
+    lines.push("", "TOP OPEN P0/P1:");
+    p0.slice(0, 8).forEach((a, i) => {
+      lines.push(i + 1 + ". [" + a.severity + "] " + (a.problem || "") + " @ " + (a.location || "") + " due " + (a.deadline || "—"));
+    });
+    if (!p0.length) lines.push("(none)");
+    lines.push("", "Would I buy food here? " + ((lastW && lastW.buyFood) || (lastM && lastM.buyFood) || "—"));
+    return lines.join("\n");
+  }
+
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
     navigator.serviceWorker.register("./sw.js").catch(() => {});
   }
@@ -834,5 +925,13 @@
     savePhotoBlob,
     getPhoto,
     storeSlug,
+    listSpecialtySessions,
+    getSpecialty,
+    saveSpecialty,
+    latestSpecialty,
+    specialtyDue,
+    scoreSpecialty,
+    specialtySeries,
+    dueAuditsSummary,
   };
 })();

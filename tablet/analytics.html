@@ -36,6 +36,11 @@
       <div id="c4" class="chart-box"></div>
     </div>
     <div class="card">
+      <h2>Specialty audit scores (latest per type)</h2>
+      <p class="hint" id="specHint"></p>
+      <div id="c5" class="chart-box"></div>
+    </div>
+    <div class="card">
       <h2>Dead stock burn-down</h2>
       <p class="hint" id="burnText"></p>
       <div class="stat-row">
@@ -50,6 +55,7 @@
     </div>
   </main>
   <script src="./app.js"></script>
+  <script src="./audits-data.js"></script>
   <script src="./charts.js"></script>
   <script>
     const App = StoreApp;
@@ -63,7 +69,7 @@
       ["Master", k.masterScore != null ? k.masterScore+"/75" : "—"],
       ["P0/P1", k.p0p1],
       ["Overdue", k.overdue],
-      ["Pest 7d", k.pest7],
+      ["Audits due", k.specialtyDueCount || 0],
     ].map(([l,n]) => `<div class="kpi"><div class="n">${n}</div><div class="l">${l}</div></div>`).join("");
 
     StoreCharts.barChart(document.getElementById("c1"), App.dailyCompletionSeries(db, 30), { max: 100, height: 160 });
@@ -71,6 +77,16 @@
     StoreCharts.lineChart(document.getElementById("c2"), weeklyPts.length ? weeklyPts : App.weeklySeries(db, 12), { max: 35, height: 160 });
     StoreCharts.barChart(document.getElementById("c3"), App.pestSeries(db, 30), { color: "#b45309", height: 150 });
     StoreCharts.donutChart(document.getElementById("c4"), App.actionAging(db), { size: 160 });
+
+    const specRows = App.dueAuditsSummary();
+    const specSeries = specRows.map(({ audit, latest }) => ({
+      label: audit.id.slice(0, 6),
+      value: latest && latest.state && latest.state.total != null ? latest.state.total : 0,
+    }));
+    document.getElementById("specHint").textContent = (k.specialtyDueCount || 0)
+      ? k.specialtyDueCount + " audit(s) due — open Audits hub"
+      : "Cadences OK · bars show latest score per specialty audit";
+    StoreCharts.barChart(document.getElementById("c5"), specSeries, { color: "#0b3d2e", height: 170 });
 
     const dead = db.deadStock || [];
     const total = dead.reduce((s,r)=>s+(Number(r.qty)||0)*(Number(r.unitCost)||0),0);
@@ -86,6 +102,7 @@
     const insights = [];
     if (k.dailyStreak >= 7) insights.push("Strong daily discipline streak (" + k.dailyStreak + " days).");
     else insights.push("Daily streak is " + k.dailyStreak + " — aim for 14 days ≥80%.");
+    if (k.specialtyDueCount) insights.push(k.specialtyDueCount + " specialty audit(s) due — run from Audits hub.");
     if (k.pest7 > 0) insights.push("Pest pressure this week: " + k.pest7 + " sighting(s). Seal entry points and review food bay.");
     else insights.push("No pest sightings logged in 7 days — keep monitoring under shelves.");
     if (k.overdue) insights.push(k.overdue + " overdue actions — clear P0/P1 before merchandising.");

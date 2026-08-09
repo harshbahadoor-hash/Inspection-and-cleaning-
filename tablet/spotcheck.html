@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b3d2e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Spot-check randomizer</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./app.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div>
+      <h1>Spot-check randomizer</h1>
+      <div class="sub"><span data-store-name>Store</span> · Walk this now</div>
+    </div>
+    <div class="save-pill saved">Live</div>
+  </header>
+  <main class="wrap">
+    <div class="card">
+      <h2>Your random mission</h2>
+      <p class="hint">Use this when staff might fake-complete daily ticks. Manager taps Generate and walks.</p>
+      <div class="priority-banner" id="mission" style="min-height:90px"></div>
+      <div class="btn-row">
+        <button class="btn btn-primary" id="btnGen" type="button">Generate spot-check</button>
+        <button class="btn btn-secondary" id="btnAction" type="button">Log issue as Action</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Quick links for this mission</h2>
+      <div class="grid cols-2" id="links"></div>
+    </div>
+    <div class="card">
+      <label class="field">What you found<textarea id="found" placeholder="Optional notes after the walk"></textarea></label>
+      <label class="field">Result
+        <select id="result">
+          <option value="pass">PASS — acceptable</option>
+          <option value="issue">ISSUE — needs action</option>
+          <option value="critical">CRITICAL — immediate</option>
+        </select>
+      </label>
+      <button class="btn btn-primary" id="btnSave" type="button" style="width:100%">Save spot-check record</button>
+    </div>
+  </main>
+  <script src="./app.js"></script>
+  <script>
+    const App = StoreApp;
+    App.wireSettingsBasics();
+    App.renderBottomNav("more");
+
+    const ZONES = [
+      { zone: "Food section — under shelf with torch", audit: "coldchain", tip: "Look for droppings, chewed packs, expired dates" },
+      { zone: "Pooja oils / camphor area", audit: "poojahazard", tip: "Leaks, heat risk, dust, aisle clutter" },
+      { zone: "Entrance + outside pavement strip", audit: "waste", tip: "Mat, door gap, rubbish, wind dirt" },
+      { zone: "Stockroom walkway", audit: "deepclean", tip: "Can you understand storage from the doorway?" },
+      { zone: "Receiving / carton bay", audit: "receiving", tip: "Empty cartons, blocked paths, wet boxes" },
+      { zone: "Checkout + queue approach", audit: "mystery", tip: "Personal items, rubbish, customer approach" },
+      { zone: "Behind fridge / freezer", audit: "pestservice", tip: "Pest evidence, dust, seals" },
+      { zone: "General retail prime shelf", audit: "festival", tip: "Dead stock on eye-level space?" },
+    ];
+
+    let current = null;
+
+    function render(m) {
+      current = m;
+      document.getElementById("mission").innerHTML =
+        `<strong>Zone:</strong> ${App.escapeHtml(m.zone)}<br><strong>Focus:</strong> ${App.escapeHtml(m.tip)}`;
+      document.getElementById("links").innerHTML = `
+        <a class="home-tile accent" href="./audit-runner.html?id=${encodeURIComponent(m.audit)}"><strong>Open related audit</strong><span>${App.escapeHtml(m.audit)}</span></a>
+        <a class="home-tile" href="./daily.html"><strong>Daily checklist</strong><span>Mark issues found</span></a>
+        <a class="home-tile danger" href="./pest.html"><strong>Pest log</strong><span>If droppings/insects</span></a>
+        <a class="home-tile" href="./actions.html"><strong>Actions</strong><span>Assign owner</span></a>`;
+    }
+
+    document.getElementById("btnGen").onclick = () => {
+      render(ZONES[Math.floor(Math.random() * ZONES.length)]);
+      App.toast("Mission ready — walk now");
+    };
+    document.getElementById("btnAction").onclick = () => {
+      if (!current) { App.toast("Generate first"); return; }
+      const found = document.getElementById("found").value.trim() || current.tip;
+      const result = document.getElementById("result").value;
+      App.upsertAction({
+        sourceId: "spot:" + App.todayISO() + ":" + App.uid(),
+        problem: "Spot-check: " + current.zone,
+        severity: result === "critical" ? "P0" : result === "issue" ? "P1" : "P4",
+        location: current.zone,
+        action: found,
+        owner: "Manager",
+        deadline: App.todayISO(),
+        status: result === "pass" ? "done" : "open",
+        completedAt: result === "pass" ? App.todayISO() + "T" + App.nowTime() : "",
+      });
+      App.toast(result === "pass" ? "PASS logged" : "Action created");
+    };
+    document.getElementById("btnSave").onclick = () => {
+      if (!current) { App.toast("Generate first"); return; }
+      const db = App.loadDB();
+      db.specialty = db.specialty || {};
+      db.specialty.spotcheck = db.specialty.spotcheck || {};
+      const key = App.todayISO() + "_" + App.uid();
+      db.specialty.spotcheck[key] = {
+        date: App.todayISO(),
+        zone: current.zone,
+        tip: current.tip,
+        audit: current.audit,
+        found: document.getElementById("found").value.trim(),
+        result: document.getElementById("result").value,
+      };
+      App.saveDB(db);
+      document.getElementById("btnAction").click();
+      App.toast("Spot-check saved");
+    };
+
+    render(ZONES[Math.floor(Math.random() * ZONES.length)]);
+  </script>
+</body>
+</html>

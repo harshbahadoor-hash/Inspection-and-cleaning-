@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b3d2e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Staff Quiz</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./app.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div>
+      <h1>Staff knowledge quiz</h1>
+      <div class="sub"><span data-store-name>Store</span> · 7 questions</div>
+    </div>
+    <div class="save-pill saved">Quiz</div>
+  </header>
+  <main class="wrap">
+    <div class="card">
+      <label class="field">Staff name<input id="staff" type="text" placeholder="Who is taking this quiz?" /></label>
+      <p class="hint">Correct answers are scored silently. Retrain immediately on wrong answers.</p>
+    </div>
+    <div id="quiz"></div>
+    <div class="card">
+      <div class="stat-row">
+        <div class="stat"><div class="n" id="score">0/7</div><div class="l">Score</div></div>
+        <div class="stat"><div class="n" id="pct">0%</div><div class="l">Percent</div></div>
+        <div class="stat"><div class="n" id="status">—</div><div class="l">Result</div></div>
+      </div>
+      <div class="btn-row">
+        <a class="btn btn-ghost" href="./audits.html">Audits hub</a>
+        <button class="btn btn-primary" id="btnSave" type="button">Save quiz result</button>
+      </div>
+    </div>
+  </main>
+  <script src="./app.js"></script>
+  <script>
+    const App = StoreApp;
+    App.wireSettingsBasics();
+    App.renderBottomNav("more");
+
+    const QUESTIONS = [
+      {
+        q: "What do you do with expired food?",
+        options: ["Wipe and put back", "Quarantine / remove from sale and report", "Sell cheaper", "Hide at the back"],
+        answer: 1,
+      },
+      {
+        q: "What do you do if you see a mouse or droppings?",
+        options: ["Ignore if small", "Report same day + isolate nearby food", "Spray perfume", "Only tell tomorrow"],
+        answer: 1,
+      },
+      {
+        q: "Where do damaged / pest-damaged products go?",
+        options: ["Back on shelf after wipe", "Quarantine area", "Customer clearance always", "Rubbish without telling anyone"],
+        answer: 1,
+      },
+      {
+        q: "Where do empty cartons go?",
+        options: ["Customer aisle temporarily", "On food shelves", "Carton bay / designated area only", "Outside overnight always"],
+        answer: 2,
+      },
+      {
+        q: "Can you put boxes in the customer aisle temporarily?",
+        options: ["Yes for a few minutes", "Yes if manager busy", "No — never", "Only on Sundays"],
+        answer: 2,
+      },
+      {
+        q: "How do you rotate food (FEFO)?",
+        options: ["Newest in front", "First Expire → First Out (older/near-expiry in front)", "Wherever there is space", "Random"],
+        answer: 1,
+      },
+      {
+        q: "Where does new delivery stock go first?",
+        options: ["Straight into aisles blocking customers", "Receiving check → assigned location / put-away", "Personal locker", "Quarantine always"],
+        answer: 1,
+      },
+    ];
+
+    const answers = Array(QUESTIONS.length).fill(null);
+    const host = document.getElementById("quiz");
+
+    QUESTIONS.forEach((item, qi) => {
+      const card = document.createElement("div");
+      card.className = "check-item";
+      const q = document.createElement("div");
+      q.className = "q";
+      q.textContent = (qi + 1) + ". " + item.q;
+      card.appendChild(q);
+      item.options.forEach((opt, oi) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "rate-btn";
+        btn.style.width = "100%";
+        btn.style.marginTop = "6px";
+        btn.textContent = opt;
+        btn.onclick = () => {
+          answers[qi] = oi;
+          [...card.querySelectorAll(".rate-btn")].forEach((b) => b.classList.remove("active", "pass", "critical"));
+          const correct = oi === item.answer;
+          btn.classList.add("active", correct ? "pass" : "critical");
+          score();
+        };
+        card.appendChild(btn);
+      });
+      host.appendChild(card);
+    });
+
+    function score() {
+      let right = 0, answered = 0;
+      answers.forEach((a, i) => {
+        if (a == null) return;
+        answered++;
+        if (a === QUESTIONS[i].answer) right++;
+      });
+      document.getElementById("score").textContent = right + "/7";
+      const pct = Math.round((right / 7) * 100);
+      document.getElementById("pct").textContent = pct + "%";
+      document.getElementById("status").textContent = answered < 7 ? "In progress" : pct >= 85 ? "PASS" : "RETRAIN";
+      return { right, pct, answered };
+    }
+
+    document.getElementById("btnSave").onclick = () => {
+      const staff = document.getElementById("staff").value.trim();
+      if (!staff) { App.toast("Enter staff name"); return; }
+      const s = score();
+      if (s.answered < 7) { App.toast("Answer all 7 questions"); return; }
+      const db = App.loadDB();
+      db.quizzes = db.quizzes || {};
+      const key = App.todayISO() + "_" + App.uid();
+      db.quizzes[key] = {
+        date: App.todayISO(),
+        staff,
+        right: s.right,
+        pct: s.pct,
+        pass: s.pct >= 85,
+        answers: answers.slice(),
+      };
+      App.saveDB(db);
+      if (s.pct < 85) {
+        App.upsertAction({
+          sourceId: "quiz:" + key,
+          problem: "Staff quiz RETRAIN: " + staff + " (" + s.pct + "%)",
+          severity: "P2",
+          location: "Training",
+          action: "Retrain same day on missed answers",
+          owner: "Manager",
+          deadline: App.todayISO(),
+        });
+      }
+      App.toast(s.pct >= 85 ? "PASS saved" : "RETRAIN saved + Action");
+    };
+  </script>
+</body>
+</html>

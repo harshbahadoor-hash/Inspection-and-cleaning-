@@ -1,4 +1,4 @@
-const CACHE = "store-inspect-tablet-v2";
+const CACHE = "store-inspect-tablet-v3";
 const ASSETS = [
   "./",
   "./index.html",
@@ -13,6 +13,11 @@ const ASSETS = [
   "./analytics.html",
   "./more.html",
   "./help.html",
+  "./audits.html",
+  "./audit-runner.html",
+  "./audits-data.js",
+  "./quiz.html",
+  "./spotcheck.html",
   "./app.css",
   "./app.js",
   "./charts.js",
