@@ -30,6 +30,26 @@
         <div class="stat"><div class="n" id="passPct">—</div><div class="l">Pass rate</div></div>
       </div>
     </div>
+    <div id="inventoryCard" class="card hidden">
+      <h2>Count sheet ×20</h2>
+      <p class="hint">Physical first, then system. Leave blank rows unused. Accuracy uses rows with SKU + both quantities.</p>
+      <div class="stat-row">
+        <div class="stat"><div class="n" id="invFilled">0</div><div class="l">SKUs filled</div></div>
+        <div class="stat"><div class="n" id="invAcc">—</div><div class="l">Accuracy %</div></div>
+        <div class="stat"><div class="n" id="invMiss">0</div><div class="l">Mismatches</div></div>
+      </div>
+      <div class="inv-table-wrap">
+        <table class="inv-table" id="invTable">
+          <thead>
+            <tr><th>#</th><th>SKU / product</th><th>Zone</th><th>Phys</th><th>System</th><th>Note</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="btn-row" style="margin-top:10px">
+        <button class="btn btn-secondary" id="btnInvActions" type="button">Create Actions for mismatches</button>
+      </div>
+    </div>
     <div id="sections"></div>
     <div class="card">
       <label class="field">Summary / next focus<textarea id="summary"></textarea></label>
@@ -74,11 +94,14 @@
       return {
         auditId, key: sessionKey, date, createdAt: new Date().toISOString(),
         inspector: "", sessionNote: "", items: {}, photoIds: {}, summary: "", total: 0, max: audit.scoreMax,
+        counts: auditId === "inventory20" ? Array.from({ length: 20 }, () => App.blankInventoryRow()) : undefined,
+        accuracyPct: null,
       };
     }
 
     let state = App.getSpecialty(auditId, sessionKey) || blank();
     if (!state.key) state.key = sessionKey;
+    if (auditId === "inventory20") App.ensureInventoryCounts(state, 20);
     App.saveSpecialty(auditId, sessionKey, state);
 
     function allIds() {
@@ -87,10 +110,31 @@
       return ids;
     }
 
+    function syncInventoryMeta() {
+      if (auditId !== "inventory20") return;
+      const acc = App.inventoryAccuracy(state.counts);
+      state.accuracyPct = acc.pct;
+      document.getElementById("invFilled").textContent = acc.filled;
+      document.getElementById("invAcc").textContent = acc.pct == null ? "—" : acc.pct + "%";
+      document.getElementById("invMiss").textContent = acc.mismatches;
+      // Soft-hint checklist: mark physical/system complete when compared rows exist
+      if (acc.compared >= 20) {
+        state.items.count_0 = state.items.count_0 || { value: "pass", note: "Auto from count sheet" };
+        state.items.count_1 = state.items.count_1 || { value: "pass", note: "Auto from count sheet" };
+      }
+      if (acc.pct != null) {
+        const note = "Accuracy " + acc.pct + "% (" + acc.matched + "/" + acc.compared + ")";
+        state.items.fix_2 = Object.assign({}, state.items.fix_2 || {}, { value: acc.pct >= 90 ? "pass" : "major", note });
+        if (!state.summary) document.getElementById("summary").value = note;
+        state.summary = document.getElementById("summary").value.trim() || note;
+      }
+    }
+
     function persist() {
       state.inspector = document.getElementById("inspector").value.trim();
       state.sessionNote = document.getElementById("sessionNote").value.trim();
       state.summary = document.getElementById("summary").value.trim();
+      syncInventoryMeta();
       state.total = App.scoreSpecialty(state, audit.scoreMax);
       const ids = allIds();
       const answered = App.countAnswered(state.items, ids);
@@ -107,6 +151,90 @@
       document.getElementById("passPct").textContent = rated ? Math.round(pass / rated * 100) + "%" : "—";
       App.saveSpecialty(auditId, sessionKey, state);
       document.getElementById("meta").textContent = `${audit.cadence} · ${sessionKey}`;
+    }
+
+    function buildInventoryTable() {
+      if (auditId !== "inventory20") return;
+      document.getElementById("inventoryCard").classList.remove("hidden");
+      const tbody = document.querySelector("#invTable tbody");
+      tbody.innerHTML = "";
+      App.ensureInventoryCounts(state, 20).forEach((row, i) => {
+        const tr = document.createElement("tr");
+        const mismatch = row.sku && row.physical !== "" && row.system !== "" && Number(row.physical) !== Number(row.system);
+        if (mismatch) tr.className = "mismatch";
+        tr.innerHTML = `<td>${i + 1}</td>`;
+        const cells = [
+          ["sku", "text", row.sku],
+          ["zone", "select", row.zone],
+          ["physical", "number", row.physical],
+          ["system", "number", row.system],
+          ["note", "text", row.note],
+        ];
+        cells.forEach(([key, type, val]) => {
+          const td = document.createElement("td");
+          let input;
+          if (type === "select") {
+            input = document.createElement("select");
+            const o0 = document.createElement("option");
+            o0.value = ""; o0.textContent = "Zone";
+            input.appendChild(o0);
+            App.STORE_ZONES.forEach((z) => {
+              const o = document.createElement("option");
+              o.value = z; o.textContent = z;
+              if (z === val) o.selected = true;
+              input.appendChild(o);
+            });
+          } else {
+            input = document.createElement("input");
+            input.type = type;
+            if (type === "number") { input.min = "0"; input.step = "1"; input.inputMode = "numeric"; }
+            input.value = val == null ? "" : val;
+            if (key === "sku") input.placeholder = "SKU";
+            if (key === "note") input.placeholder = "Δ reason";
+          }
+          input.oninput = () => {
+            state.counts[i][key] = input.value;
+            if (key === "physical" || key === "system" || key === "sku") {
+              const r = state.counts[i];
+              const bad = r.sku && r.physical !== "" && r.system !== "" && Number(r.physical) !== Number(r.system);
+              tr.classList.toggle("mismatch", !!bad);
+            }
+            persist();
+          };
+          td.appendChild(input);
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+      document.getElementById("btnInvActions").onclick = () => {
+        const acc = App.inventoryAccuracy(state.counts);
+        if (!acc.mismatchRows.length) { App.toast("No mismatches"); return; }
+        acc.mismatchRows.forEach((m) => {
+          const r = m.row;
+          App.upsertAction({
+            sourceId: `inv20:${sessionKey}:${m.index}`,
+            problem: `Inventory mismatch: ${r.sku} phys ${r.physical} vs sys ${r.system}`,
+            severity: Math.abs(Number(r.physical) - Number(r.system)) >= 5 ? "P1" : "P2",
+            location: r.zone || state.sessionNote || "Inventory×20",
+            action: r.note || "Investigate receiving / mislabel / theft / FEFO",
+            owner: state.inspector || "Manager",
+            deadline: App.todayISO(),
+          });
+        });
+        if (acc.pct != null && acc.pct < 90) {
+          App.upsertAction({
+            sourceId: `inv20:${sessionKey}:followup`,
+            problem: `Inventory accuracy ${acc.pct}% < 90% — schedule follow-up count`,
+            severity: "P1",
+            location: "Inventory×20",
+            action: "Re-count problem zones within 7 days",
+            owner: state.inspector || "Manager",
+            deadline: App.todayISO(),
+          });
+        }
+        App.toast(acc.mismatchRows.length + " mismatch Action(s)");
+        persist();
+      };
     }
 
     function build() {
@@ -170,6 +298,7 @@
     ["inspector","sessionNote","summary"].forEach(id => document.getElementById(id).oninput = persist);
     document.getElementById("btnSave").onclick = () => { persist(); App.toast("Audit saved · " + state.total + "/" + audit.scoreMax); };
     document.getElementById("btnExport").onclick = () => App.exportRecord("Specialty_" + auditId, state);
+    buildInventoryTable();
     build();
   </script>
 </body>

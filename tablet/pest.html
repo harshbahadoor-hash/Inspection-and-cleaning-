@@ -21,6 +21,7 @@
       <button type="button" class="active" data-tab="sight">Sightings</button>
       <button type="button" data-tab="entry">Entry points</button>
       <button type="button" data-tab="stations">Stations</button>
+      <button type="button" data-tab="heat">Heatmap</button>
     </div>
     <section id="panel-sight">
       <div class="card">
@@ -33,7 +34,10 @@
             <option>Flies</option><option>Moths/beetles (SPI)</option><option>Other insect</option>
           </select>
         </label>
-        <label class="field">Location<input id="loc" type="text" placeholder="Required — e.g. Behind food rack 2" /></label>
+        <label class="field">Zone
+          <select id="zone"></select>
+        </label>
+        <label class="field">Detail / exact spot<input id="loc" type="text" placeholder="e.g. Behind food rack 2, left corner" /></label>
         <label class="field">Seen by<input id="seenBy" type="text" /></label>
         <label class="field">Action taken<textarea id="act"></textarea></label>
         <input id="photo" type="file" accept="image/*" capture="environment" class="photo-input" />
@@ -46,7 +50,10 @@
     <section id="panel-entry" class="hidden">
       <div class="card">
         <h2>Entry point</h2>
-        <label class="field">Location<input id="eloc" type="text" /></label>
+        <label class="field">Zone
+          <select id="ezone"></select>
+        </label>
+        <label class="field">Detail / exact spot<input id="eloc" type="text" /></label>
         <label class="field">Type
           <select id="etype">
             <option>Door gap</option><option>Wall hole</option><option>Pipe penetration</option>
@@ -67,13 +74,23 @@
       <div class="card">
         <h2>Monitor / bait stations</h2>
         <label class="field">Station ID<input id="sid" type="text" placeholder="S-01" /></label>
-        <label class="field">Location<input id="sloc" type="text" /></label>
+        <label class="field">Zone
+          <select id="szone"></select>
+        </label>
+        <label class="field">Detail<input id="sloc" type="text" /></label>
         <label class="field">Status
           <select id="sstatus"><option>OK</option><option>Activity</option><option>Needs service</option><option>Missing</option></select>
         </label>
         <button class="btn btn-primary" id="btnStation" type="button" style="width:100%">Save station check</button>
       </div>
       <div id="stationList"></div>
+    </section>
+    <section id="panel-heat" class="hidden">
+      <div class="card">
+        <h2>Zone heatmap (30 days)</h2>
+        <p class="hint">Uses structured zones from sightings. Hotter = more pressure — seal + clean those zones first.</p>
+        <div id="heatBars" class="heat-list"></div>
+      </div>
     </section>
   </main>
   <script src="./app.js"></script>
@@ -83,12 +100,26 @@
     App.renderBottomNav("pest");
     let photoIds = [];
 
+    function fillZones(sel, current) {
+      sel.innerHTML = "";
+      App.STORE_ZONES.forEach((z) => {
+        const o = document.createElement("option");
+        o.value = z; o.textContent = z;
+        if (z === current) o.selected = true;
+        sel.appendChild(o);
+      });
+    }
+    fillZones(document.getElementById("zone"));
+    fillZones(document.getElementById("ezone"));
+    fillZones(document.getElementById("szone"));
+
     document.getElementById("tabs").onclick = (e) => {
       const b = e.target.closest("button[data-tab]");
       if (!b) return;
       document.querySelectorAll("#tabs button").forEach(x => x.classList.remove("active"));
       b.classList.add("active");
-      ["sight","entry","stations"].forEach(t => document.getElementById("panel-" + t).classList.toggle("hidden", t !== b.dataset.tab));
+      ["sight","entry","stations","heat"].forEach(t => document.getElementById("panel-" + t).classList.toggle("hidden", t !== b.dataset.tab));
+      if (b.dataset.tab === "heat") renderHeat();
     };
 
     document.getElementById("btnPhoto").onclick = () => document.getElementById("photo").click();
@@ -111,6 +142,34 @@
       }
     }
 
+    function renderHeat() {
+      const rows = App.pestHeatmap(App.loadDB(), 30);
+      const max = Math.max(1, ...rows.map(r => r.value));
+      const host = document.getElementById("heatBars");
+      host.innerHTML = "";
+      rows.forEach((r) => {
+        const row = document.createElement("div");
+        row.className = "heat-row";
+        const label = document.createElement("div");
+        label.className = "heat-label";
+        label.textContent = r.label;
+        const track = document.createElement("div");
+        track.className = "heat-track";
+        const bar = document.createElement("span");
+        bar.style.width = Math.round((r.value / max) * 100) + "%";
+        if (r.value >= max && r.value > 0) bar.classList.add("hot");
+        track.appendChild(bar);
+        const n = document.createElement("div");
+        n.className = "heat-n";
+        n.textContent = r.value;
+        row.appendChild(label); row.appendChild(track); row.appendChild(n);
+        host.appendChild(row);
+      });
+      if (!rows.some(r => r.value)) {
+        host.innerHTML = `<p class="hint">No sightings in 30 days — keep logging with a zone selected.</p>`;
+      }
+    }
+
     function render() {
       const db = App.loadDB();
       const sight = (db.pest || []).filter(x => x.kind === "sighting");
@@ -122,7 +181,8 @@
         const card = document.createElement("div");
         card.className = "card";
         const h = document.createElement("strong"); h.textContent = s.what;
-        const p = document.createElement("p"); p.className = "hint"; p.textContent = `${s.date} · ${s.location} · ${s.seenBy || ""}`;
+        const p = document.createElement("p"); p.className = "hint";
+        p.textContent = `${s.date} · ${s.zone || "—"} · ${s.location || ""} · ${s.seenBy || ""}`;
         const a = document.createElement("p"); a.textContent = s.action || "";
         card.appendChild(h); card.appendChild(p); card.appendChild(a);
         sList.appendChild(card);
@@ -133,11 +193,10 @@
       entry.forEach(s => {
         const card = document.createElement("div");
         card.className = "card";
-        const overdue = s.date && s.date < App.daysAgoISO(-7) === false && s.risk === "High" && s.status !== "sealed";
-        // mark high risk older than 7 days
         const ageBad = s.risk === "High" && s.status !== "sealed" && s.date && s.date <= App.daysAgoISO(7);
-        const h = document.createElement("strong"); h.textContent = `${s.type} @ ${s.location}`;
-        const p = document.createElement("p"); p.className = "hint"; p.textContent = `Size: ${s.size || "—"} · Risk: ${s.risk || "—"} · ${s.status || "open"}${ageBad ? " · >7 DAYS" : ""}`;
+        const h = document.createElement("strong"); h.textContent = `${s.type} @ ${s.zone || s.location}`;
+        const p = document.createElement("p"); p.className = "hint";
+        p.textContent = `${s.location || ""} · Size: ${s.size || "—"} · Risk: ${s.risk || "—"} · ${s.status || "open"}${ageBad ? " · >7 DAYS" : ""}`;
         const t = document.createElement("p"); t.textContent = `Temp: ${s.temp || ""}`;
         const perm = document.createElement("p"); perm.textContent = `Permanent: ${s.perm || ""}`;
         const btn = document.createElement("button");
@@ -157,7 +216,7 @@
             sourceId: "entry-age:" + s.id,
             problem: "High-risk pest entry open >7 days: " + s.type,
             severity: "P1",
-            location: s.location,
+            location: (s.zone ? s.zone + " · " : "") + (s.location || ""),
             action: s.perm || "Complete permanent seal",
             owner: "Manager",
             deadline: App.todayISO(),
@@ -169,9 +228,8 @@
       (db.stations || []).forEach(s => {
         const card = document.createElement("div");
         card.className = "card";
-        card.innerHTML = "";
-        const strong = document.createElement("strong"); strong.textContent = s.id + " — " + s.location;
-        const p = document.createElement("p"); p.className = "hint"; p.textContent = `${s.date} · ${s.status}`;
+        const strong = document.createElement("strong"); strong.textContent = s.id + " — " + (s.zone || s.location || "");
+        const p = document.createElement("p"); p.className = "hint"; p.textContent = `${s.date} · ${s.status} · ${s.location || ""}`;
         card.appendChild(strong); card.appendChild(p);
         st.appendChild(card);
       });
@@ -179,24 +237,25 @@
     }
 
     document.getElementById("btnSight").onclick = () => {
+      const zone = document.getElementById("zone").value;
       const loc = document.getElementById("loc").value.trim();
-      if (!loc) { App.toast("Location required"); return; }
+      if (!zone) { App.toast("Zone required"); return; }
       const what = document.getElementById("what").value;
+      const location = loc ? (zone + " · " + loc) : zone;
       const row = {
         id: App.uid(), kind: "sighting", date: App.todayISO(),
-        what, location: loc, seenBy: document.getElementById("seenBy").value.trim(),
+        what, zone, location, seenBy: document.getElementById("seenBy").value.trim(),
         action: document.getElementById("act").value.trim(), photoIds: photoIds.slice(),
         sourceId: "pest:" + App.uid(),
       };
       const db = App.loadDB();
       db.pest.unshift(row);
       App.saveDB(db);
-      const sev = what.includes("SPI") || what.includes("Moth") ? "P0" : "P0";
       App.upsertAction({
         sourceId: row.sourceId,
         problem: "Pest sighting: " + what,
-        severity: sev,
-        location: loc,
+        severity: "P0",
+        location,
         action: row.action || "Investigate, isolate food if needed, inform pest control",
         owner: row.seenBy || "Manager",
         deadline: App.todayISO(),
@@ -210,11 +269,13 @@
     };
 
     document.getElementById("btnEntry").onclick = () => {
+      const zone = document.getElementById("ezone").value;
       const loc = document.getElementById("eloc").value.trim();
-      if (!loc) { App.toast("Location required"); return; }
+      if (!zone) { App.toast("Zone required"); return; }
+      const location = loc ? (zone + " · " + loc) : zone;
       const row = {
         id: App.uid(), kind: "entry", date: App.todayISO(), status: "open",
-        location: loc, type: document.getElementById("etype").value,
+        zone, location, type: document.getElementById("etype").value,
         size: document.getElementById("esize").value.trim(),
         risk: document.getElementById("erisk").value,
         temp: document.getElementById("etemp").value.trim(),
@@ -227,7 +288,7 @@
         sourceId: "entry:" + row.id,
         problem: "Pest entry point: " + row.type,
         severity: row.risk === "High" ? "P1" : "P2",
-        location: loc,
+        location,
         action: row.temp || "Temporary seal + schedule permanent repair",
         owner: "Manager",
         deadline: App.todayISO(),
@@ -239,10 +300,12 @@
     document.getElementById("btnStation").onclick = () => {
       const id = document.getElementById("sid").value.trim();
       if (!id) { App.toast("Station ID required"); return; }
+      const zone = document.getElementById("szone").value;
+      const detail = document.getElementById("sloc").value.trim();
       const db = App.loadDB();
       db.stations = db.stations || [];
       db.stations.unshift({
-        id, location: document.getElementById("sloc").value.trim(),
+        id, zone, location: detail || zone,
         status: document.getElementById("sstatus").value, date: App.todayISO(),
       });
       App.saveDB(db);
@@ -251,7 +314,7 @@
           sourceId: "station:" + id + ":" + App.todayISO(),
           problem: "Pest station " + id + ": " + document.getElementById("sstatus").value,
           severity: "P1",
-          location: document.getElementById("sloc").value.trim(),
+          location: detail || zone,
           action: "Service station / call contractor",
           owner: "Manager",
           deadline: App.todayISO(),

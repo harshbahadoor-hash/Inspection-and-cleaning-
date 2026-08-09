@@ -1,4 +1,4 @@
-/* Store Inspection Tablet — shared core v2 */
+/* Store Inspection Tablet — shared core v4 */
 (function () {
   const DB_KEY = "storeInspect.v1";
   const BAK_KEY = "storeInspect.v1.bak";
@@ -17,6 +17,20 @@
     "Needs quarantine",
     "Needs deep clean",
   ];
+  const STORE_ZONES = [
+    "Food rack / fridge",
+    "Pooja section",
+    "Checkout / counter",
+    "Aisle 1",
+    "Aisle 2",
+    "Aisle 3",
+    "Stockroom",
+    "Receiving / back door",
+    "Toilet / drain",
+    "Exterior / shutter",
+    "Ceiling / roof void",
+    "Other",
+  ];
 
   function todayISO() {
     const d = new Date();
@@ -30,7 +44,7 @@
 
   function defaultDB() {
     return {
-      version: 3,
+      version: 4,
       settings: {
         storeName: "",
         managerPin: "",
@@ -39,6 +53,9 @@
         staffList: [],
         lastBackupISO: "",
         language: "en",
+        remindMidday: true,
+        middayHour: 12,
+        notifyMidday: false,
       },
       daily: {},
       weekly: {},
@@ -51,6 +68,7 @@
       stations: [],
       specialty: {},
       quizzes: {},
+      returns: [],
     };
   }
 
@@ -84,7 +102,11 @@
     db.stations = db.stations || [];
     db.specialty = db.specialty || {};
     db.quizzes = db.quizzes || {};
-    db.version = Math.max(3, db.version || 3);
+    db.returns = db.returns || [];
+    if (db.settings.remindMidday == null) db.settings.remindMidday = true;
+    if (db.settings.middayHour == null) db.settings.middayHour = 12;
+    if (db.settings.notifyMidday == null) db.settings.notifyMidday = false;
+    db.version = Math.max(4, db.version || 4);
     return db;
   }
 
@@ -201,6 +223,7 @@
       });
     }
     if (payload.quizzes) merged.quizzes = Object.assign({}, current.quizzes || {}, payload.quizzes || {});
+    if (payload.returns) merged.returns = mergeById(current.returns || [], payload.returns || []);
     saveDB(merged);
     toast("Import merged");
     return merged;
@@ -338,6 +361,282 @@
     } catch {
       return null;
     }
+  }
+
+  async function listAllPhotos() {
+    try {
+      const db = await openPhotoDB();
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction("photos", "readonly");
+        const req = tx.objectStore("photos").getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      });
+    } catch {
+      return [];
+    }
+  }
+
+  function dataUrlToUint8(dataUrl) {
+    const parts = String(dataUrl || "").split(",");
+    const b64 = parts[1] || "";
+    const bin = atob(b64);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  function crc32Table() {
+    if (crc32Table._t) return crc32Table._t;
+    const table = new Uint32Array(256);
+    for (let i = 0; i < 256; i++) {
+      let c = i;
+      for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+      table[i] = c >>> 0;
+    }
+    crc32Table._t = table;
+    return table;
+  }
+
+  function crc32(bytes) {
+    let c = 0xffffffff;
+    const table = crc32Table();
+    for (let i = 0; i < bytes.length; i++) c = table[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  }
+
+  function u16(n) {
+    return new Uint8Array([n & 255, (n >>> 8) & 255]);
+  }
+
+  function u32(n) {
+    return new Uint8Array([n & 255, (n >>> 8) & 255, (n >>> 16) & 255, (n >>> 24) & 255]);
+  }
+
+  function concatBytes(parts) {
+    const len = parts.reduce((s, p) => s + p.length, 0);
+    const out = new Uint8Array(len);
+    let o = 0;
+    parts.forEach((p) => {
+      out.set(p, o);
+      o += p.length;
+    });
+    return out;
+  }
+
+  function buildZip(files) {
+    const localParts = [];
+    const centralParts = [];
+    let offset = 0;
+    const enc = new TextEncoder();
+    files.forEach((f) => {
+      const nameBytes = enc.encode(f.name);
+      const data = f.data instanceof Uint8Array ? f.data : enc.encode(String(f.data || ""));
+      const crc = crc32(data);
+      const local = concatBytes([
+        u32(0x04034b50),
+        u16(20),
+        u16(0),
+        u16(0),
+        u16(0),
+        u16(0),
+        u32(crc),
+        u32(data.length),
+        u32(data.length),
+        u16(nameBytes.length),
+        u16(0),
+        nameBytes,
+        data,
+      ]);
+      localParts.push(local);
+      const central = concatBytes([
+        u32(0x02014b50),
+        u16(20),
+        u16(20),
+        u16(0),
+        u16(0),
+        u16(0),
+        u16(0),
+        u32(crc),
+        u32(data.length),
+        u32(data.length),
+        u16(nameBytes.length),
+        u16(0),
+        u16(0),
+        u16(0),
+        u16(0),
+        u32(0),
+        u32(offset),
+        nameBytes,
+      ]);
+      centralParts.push(central);
+      offset += local.length;
+    });
+    const centralDir = concatBytes(centralParts);
+    const end = concatBytes([
+      u32(0x06054b50),
+      u16(0),
+      u16(0),
+      u16(files.length),
+      u16(files.length),
+      u32(centralDir.length),
+      u32(offset),
+      u16(0),
+    ]);
+    return concatBytes(localParts.concat([centralDir, end]));
+  }
+
+  function downloadBytes(filename, bytes, mime) {
+    const safe = filename.replace(/[^\w.\-]+/g, "_");
+    const blob = new Blob([bytes], { type: mime || "application/octet-stream" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = safe;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  async function exportPhotosZip() {
+    const photos = await listAllPhotos();
+    if (!photos.length) {
+      toast("No photos stored on this tablet");
+      return false;
+    }
+    const files = [
+      {
+        name: "manifest.json",
+        data: new TextEncoder().encode(
+          JSON.stringify(
+            {
+              store: loadDB().settings.storeName,
+              exportedAt: new Date().toISOString(),
+              count: photos.length,
+              photos: photos.map((p) => ({ id: p.id, createdAt: p.createdAt || "" })),
+            },
+            null,
+            2
+          )
+        ),
+      },
+    ];
+    photos.forEach((p, i) => {
+      const bytes = dataUrlToUint8(p.dataUrl);
+      const name = "photos/" + String(i + 1).padStart(3, "0") + "_" + (p.id || "img") + ".jpg";
+      files.push({ name, data: bytes });
+    });
+    const zip = buildZip(files);
+    downloadBytes(storeSlug() + "_PHOTOS_" + todayISO() + ".zip", zip, "application/zip");
+    const db = loadDB();
+    db.settings.lastBackupISO = todayISO();
+    saveDB(db);
+    toast("Photos ZIP exported (" + photos.length + ")");
+    return true;
+  }
+
+  function blankInventoryRow() {
+    return { sku: "", zone: "", physical: "", system: "", note: "" };
+  }
+
+  function ensureInventoryCounts(state, n) {
+    n = n || 20;
+    state.counts = state.counts || [];
+    while (state.counts.length < n) state.counts.push(blankInventoryRow());
+    if (state.counts.length > n) state.counts = state.counts.slice(0, n);
+    return state.counts;
+  }
+
+  function inventoryAccuracy(counts) {
+    const rows = (counts || []).filter((r) => String(r.sku || "").trim());
+    if (!rows.length) return { filled: 0, matched: 0, mismatches: 0, pct: null, rows };
+    let matched = 0;
+    let compared = 0;
+    const mismatches = [];
+    rows.forEach((r, idx) => {
+      const p = r.physical === "" || r.physical == null ? null : Number(r.physical);
+      const s = r.system === "" || r.system == null ? null : Number(r.system);
+      if (p == null || s == null || Number.isNaN(p) || Number.isNaN(s)) return;
+      compared++;
+      if (p === s) matched++;
+      else mismatches.push({ index: idx + 1, row: r, delta: p - s });
+    });
+    return {
+      filled: rows.length,
+      matched,
+      compared,
+      mismatches: mismatches.length,
+      mismatchRows: mismatches,
+      pct: compared ? Math.round((matched / compared) * 100) : null,
+      rows,
+    };
+  }
+
+  function pestHeatmap(db, days) {
+    db = db || loadDB();
+    days = days == null ? 30 : days;
+    const since = daysAgoISO(days);
+    const counts = {};
+    STORE_ZONES.forEach((z) => (counts[z] = 0));
+    counts.Other = counts.Other || 0;
+    (db.pest || []).forEach((p) => {
+      if (p.kind !== "sighting") return;
+      if ((p.date || "") < since) return;
+      let zone = (p.zone || "").trim();
+      if (!zone) {
+        const loc = (p.location || "").trim();
+        zone = STORE_ZONES.find((z) => loc.toLowerCase().includes(z.toLowerCase().split("/")[0].trim())) || "Other";
+      }
+      if (!STORE_ZONES.includes(zone)) zone = "Other";
+      counts[zone] = (counts[zone] || 0) + 1;
+    });
+    return STORE_ZONES.map((z) => ({ label: z, value: counts[z] || 0 })).sort((a, b) => b.value - a.value);
+  }
+
+  function middayIncomplete(db) {
+    db = db || loadDB();
+    const daily = db.daily[todayISO()];
+    if (!daily || !daily.items) return true;
+    const middayIds = ["m1", "m2", "m3", "m4", "m5", "m6", "m7"];
+    return middayIds.some((k) => !daily.items[k] || !daily.items[k].value);
+  }
+
+  function reminderStatus(db) {
+    db = db || loadDB();
+    if (!db.settings.remindMidday) return { show: false };
+    const hour = new Date().getHours();
+    const target = Number(db.settings.middayHour);
+    const t = Number.isFinite(target) ? target : 12;
+    if (hour < t) return { show: false, reason: "before" };
+    if (!middayIncomplete(db)) return { show: false, reason: "done" };
+    return {
+      show: true,
+      message: "Midday checklist still incomplete — walk aisles, food, and pest hotspots now.",
+      hour: t,
+    };
+  }
+
+  async function maybeNotifyMidday() {
+    const db = loadDB();
+    const st = reminderStatus(db);
+    if (!st.show || !db.settings.notifyMidday) return;
+    if (!("Notification" in window)) return;
+    if (Notification.permission === "default") {
+      try {
+        await Notification.requestPermission();
+      } catch (_) {}
+    }
+    if (Notification.permission !== "granted") return;
+    const key = "middayNotify:" + todayISO();
+    if (sessionStorage.getItem(key)) return;
+    sessionStorage.setItem(key, "1");
+    try {
+      new Notification((db.settings.storeName || "Store") + " · Midday check", {
+        body: st.message,
+        tag: "store-midday",
+      });
+    } catch (_) {}
   }
 
   function compressImageFile(file, maxW, quality) {
@@ -872,6 +1171,15 @@
     ];
     due.slice(0, 8).forEach((d, i) => lines.push(i + 1 + ". " + d.audit.name));
     if (!due.length) lines.push("(none)");
+    const inv = latestSpecialty("inventory20");
+    if (inv && inv.state && inv.state.accuracyPct != null) {
+      lines.push("", "LAST INVENTORY×20 ACCURACY: " + inv.state.accuracyPct + "%");
+    }
+    const heat = pestHeatmap(db, 30).filter((x) => x.value > 0).slice(0, 3);
+    if (heat.length) {
+      lines.push("", "TOP PEST ZONES (30d):");
+      heat.forEach((h, i) => lines.push(i + 1 + ". " + h.label + " ×" + h.value));
+    }
     lines.push("", "TOP OPEN P0/P1:");
     p0.slice(0, 8).forEach((a, i) => {
       lines.push(i + 1 + ". [" + a.severity + "] " + (a.problem || "") + " @ " + (a.location || "") + " due " + (a.deadline || "—"));
@@ -887,6 +1195,7 @@
 
   window.StoreApp = {
     NOTE_CHIPS,
+    STORE_ZONES,
     todayISO,
     nowTime,
     daysAgoISO,
@@ -897,8 +1206,10 @@
     toast,
     setSavePill,
     downloadText,
+    downloadBytes,
     exportRecord,
     exportTextSummary,
+    exportPhotosZip,
     buildTextSummary,
     importJSON,
     requirePin,
@@ -918,13 +1229,21 @@
     weeklySeries,
     dailyCompletionSeries,
     pestSeries,
+    pestHeatmap,
     actionAging,
     staffSelect,
     ensureSingleAccordion,
     compressImageFile,
     savePhotoBlob,
     getPhoto,
+    listAllPhotos,
     storeSlug,
+    blankInventoryRow,
+    ensureInventoryCounts,
+    inventoryAccuracy,
+    reminderStatus,
+    middayIncomplete,
+    maybeNotifyMidday,
     listSpecialtySessions,
     getSpecialty,
     saveSpecialty,

@@ -10,6 +10,33 @@ Count 20 random SKUs — system vs physical.
 
 Rating: PASS · MINOR · MAJOR · CRITICAL · N/A
 
+## Count sheet (20 rows)
+| # | SKU / product | Zone | Physical | System | Δ note |
+|---|---------------|------|----------|--------|--------|
+| 1 | | | | | |
+| 2 | | | | | |
+| 3 | | | | | |
+| 4 | | | | | |
+| 5 | | | | | |
+| 6 | | | | | |
+| 7 | | | | | |
+| 8 | | | | | |
+| 9 | | | | | |
+| 10 | | | | | |
+| 11 | | | | | |
+| 12 | | | | | |
+| 13 | | | | | |
+| 14 | | | | | |
+| 15 | | | | | |
+| 16 | | | | | |
+| 17 | | | | | |
+| 18 | | | | | |
+| 19 | | | | | |
+| 20 | | | | | |
+
+**Accuracy %** = matching rows ÷ compared rows × 100 = _____ %  
+If &lt;90%: schedule follow-up within 7 days.
+
 ## Prep
 *Walk cue: Pick mix of zones*
 

@@ -36,6 +36,11 @@
       <div id="c4" class="chart-box"></div>
     </div>
     <div class="card">
+      <h2>Pest zone heatmap (30 days)</h2>
+      <p class="hint">Structured zones from Pest log — clean/seal the hottest bars first</p>
+      <div id="cHeat" class="heat-list"></div>
+    </div>
+    <div class="card">
       <h2>Specialty audit scores (latest per type)</h2>
       <p class="hint" id="specHint"></p>
       <div id="c5" class="chart-box"></div>
@@ -76,6 +81,32 @@
     const weeklyPts = Object.values(db.weekly || {}).sort((a,b)=>(a.date||"").localeCompare(b.date||"")).slice(-12).map(w => ({ label: (w.date||"").slice(5), value: w.total }));
     StoreCharts.lineChart(document.getElementById("c2"), weeklyPts.length ? weeklyPts : App.weeklySeries(db, 12), { max: 35, height: 160 });
     StoreCharts.barChart(document.getElementById("c3"), App.pestSeries(db, 30), { color: "#b45309", height: 150 });
+    const heat = App.pestHeatmap(db, 30);
+    const heatHost = document.getElementById("cHeat");
+    const heatMax = Math.max(1, ...heat.map(r => r.value));
+    heatHost.innerHTML = "";
+    if (!heat.some(r => r.value)) {
+      heatHost.innerHTML = `<p class="hint">No zoned sightings yet — log pests with a zone selected.</p>`;
+    } else {
+      heat.forEach((r) => {
+        const row = document.createElement("div");
+        row.className = "heat-row";
+        const label = document.createElement("div");
+        label.className = "heat-label";
+        label.textContent = r.label;
+        const track = document.createElement("div");
+        track.className = "heat-track";
+        const bar = document.createElement("span");
+        bar.style.width = Math.round((r.value / heatMax) * 100) + "%";
+        if (r.value >= heatMax && r.value > 0) bar.classList.add("hot");
+        track.appendChild(bar);
+        const n = document.createElement("div");
+        n.className = "heat-n";
+        n.textContent = r.value;
+        row.appendChild(label); row.appendChild(track); row.appendChild(n);
+        heatHost.appendChild(row);
+      });
+    }
     StoreCharts.donutChart(document.getElementById("c4"), App.actionAging(db), { size: 160 });
 
     const specRows = App.dueAuditsSummary();
@@ -105,7 +136,12 @@
     if (k.specialtyDueCount) insights.push(k.specialtyDueCount + " specialty audit(s) due — run from Audits hub.");
     if (k.pest7 > 0) insights.push("Pest pressure this week: " + k.pest7 + " sighting(s). Seal entry points and review food bay.");
     else insights.push("No pest sightings logged in 7 days — keep monitoring under shelves.");
-    if (k.overdue) insights.push(k.overdue + " overdue actions — clear P0/P1 before merchandising.");
+    const topZone = heat.find(h => h.value > 0);
+    if (topZone) insights.push("Hottest pest zone (30d): " + topZone.label + " (" + topZone.value + ").");
+    const invLatest = App.latestSpecialty("inventory20");
+    if (invLatest && invLatest.state && invLatest.state.accuracyPct != null) {
+      insights.push("Last inventory×20 accuracy: " + invLatest.state.accuracyPct + "%.");
+    }    if (k.overdue) insights.push(k.overdue + " overdue actions — clear P0/P1 before merchandising.");
     if (k.masterScore != null && k.masterScore < 61) insights.push("Master score below recovery exit (61). Focus safety, food, pests, aisles.");
     if (k.buyFood === "no") insights.push("Owner/manager said they would NOT buy food here — treat as Critical trust issue.");
     if (k.buyFood === "yes") insights.push("Food trust check passed on last walk.");
