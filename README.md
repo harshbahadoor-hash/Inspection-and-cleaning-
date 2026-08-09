@@ -9,11 +9,12 @@ This pack is a **full store recovery + hygiene + pest + food-safety + stock + st
 ## Quick start (what to do)
 
 ### On a tablet (recommended)
-1. Read [`docs/02-TABLET-USAGE-PLAN.md`](docs/02-TABLET-USAGE-PLAN.md)  
-2. On the tablet browser open [`tablet/index.html`](tablet/index.html)  
-3. Browser menu → **Add to Home Screen** (works offline after first load over http)  
+1. **Deploy now:** follow [`deploy/DEPLOY.md`](deploy/DEPLOY.md) (Method A = install ZIP on tablet)  
+2. Download [`deploy/store-inspection-tablet.zip`](deploy/store-inspection-tablet.zip)  
+3. Unzip on tablet → open `tablet/index.html` → **Add to Home Screen**  
 4. Enter store name → use **Daily** every day → **Weekly** every week → **Master** for recovery  
 5. Clear **Actions** daily (P0/P1 first) · Export backup every Sunday  
+6. Optional public URL: merge to `main` + enable GitHub Pages (see deploy guide Method C)  
 
 ### Paper / Markdown backup
 1. Read [`docs/00-HOW-TO-USE.md`](docs/00-HOW-TO-USE.md) and [`docs/01-WHAT-TO-DO-SUGGESTIONS.md`](docs/01-WHAT-TO-DO-SUGGESTIONS.md)  
