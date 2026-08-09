@@ -58,6 +58,8 @@ This pack is a **full store recovery + hygiene + pest + food-safety + stock + st
 | [`tablet/pest.html`](tablet/pest.html) | Pest sightings + entry points |
 | [`tablet/deadstock.html`](tablet/deadstock.html) | Dead-stock decisions |
 | [`docs/02-TABLET-USAGE-PLAN.md`](docs/02-TABLET-USAGE-PLAN.md) | Detailed tablet rollout plan |
+| [`deploy/DEPLOY.md`](deploy/DEPLOY.md) | **Deploy step-by-step** (tablet ZIP / LAN / GitHub Pages) |
+| [`deploy/store-inspection-tablet.zip`](deploy/store-inspection-tablet.zip) | Ready-to-install tablet package |
 
 ### Printables (open in browser → Print)
 | File | Use |
