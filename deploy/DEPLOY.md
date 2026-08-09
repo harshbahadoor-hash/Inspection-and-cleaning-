@@ -97,32 +97,33 @@ Stop the computer server when finished. For permanent shop use, switch to Method
 
 ## Method C — GitHub Pages (public HTTPS link)
 
-### Important
-- Repo is **private** now.  
-- GitHub Pages on a private repo needs a paid GitHub plan, **or** you make the repo **public**.  
-- The app code can be public; **inspection answers stay on the tablet** (not uploaded to GitHub).
+### Status
+- Repo is **public**  
+- App is merged to **`main`**  
+- Deploy workflow is installed: `.github/workflows/deploy-pages.yml`  
+- **You must enable Pages once** (this cannot be done by the agent token)
 
-### C1. Merge the PR
-1. Open https://github.com/harshbahadoor-hash/Inspection-and-cleaning-/pull/1  
-2. Review → **Ready for review** → **Merge** into `main`
+### C1. Enable Pages (one-time — do this now)
+1. Open: https://github.com/harshbahadoor-hash/Inspection-and-cleaning-/settings/pages  
+2. Under **Build and deployment** → **Source**, choose **GitHub Actions**  
+3. Save if prompted  
 
-### C2. Enable Pages
-1. Repo → **Settings** → **Pages**  
-2. Source: **GitHub Actions**  
-3. Ensure workflow `.github/workflows/deploy-pages.yml` has run (Actions tab)  
+### C2. Run the deploy workflow
+1. Open: https://github.com/harshbahadoor-hash/Inspection-and-cleaning-/actions/workflows/deploy-pages.yml  
+2. Click **Run workflow** → branch **main** → **Run workflow**  
+3. Wait until the run is green ✓  
 
 ### C3. Open the live URL
-After the workflow succeeds, URL will be:
-
 `https://harshbahadoor-hash.github.io/Inspection-and-cleaning-/`
 
-(If GitHub shows a slightly different Pages URL, use that.)
+If that 404s for a minute, wait for the workflow to finish, then refresh.
 
 ### C4. On the tablet
 1. Open the Pages URL in Chrome/Safari  
-2. Add to Home Screen  
-3. Use offline after first load (service worker caches files)  
-4. Still Export every Sunday (answers are device-local)
+2. Menu → **Add to Home Screen**  
+3. Enter store name → Save  
+4. Start **Daily → Opening**  
+5. Export every Sunday (answers stay on the tablet, not on GitHub)
 
 ---
 
