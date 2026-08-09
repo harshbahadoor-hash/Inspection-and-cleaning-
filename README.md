@@ -72,8 +72,13 @@ This pack is a **full store recovery + hygiene + pest + food-safety + stock + st
 | [`tablet/analytics.html`](tablet/analytics.html) | Trends & insights charts |
 | [`tablet/scorecard.html`](tablet/scorecard.html) | Owner monthly KPIs |
 | [`docs/02-TABLET-USAGE-PLAN.md`](docs/02-TABLET-USAGE-PLAN.md) | Detailed tablet rollout plan |
-| [`docs/04-FULL-UPGRADE-PLAN.md`](docs/04-FULL-UPGRADE-PLAN.md) | v2 upgrade plan |
-| [`docs/05-POST-UPGRADE-REVIEW.md`](docs/05-POST-UPGRADE-REVIEW.md) | Review after implementation |
+| [`tablet/audits.html`](tablet/audits.html) | Specialty audits hub (12 checklists) |
+| [`tablet/audit-runner.html`](tablet/audit-runner.html) | Generic specialty audit runner |
+| [`tablet/quiz.html`](tablet/quiz.html) | Staff knowledge quiz |
+| [`tablet/spotcheck.html`](tablet/spotcheck.html) | Random zone spot-check |
+| [`checklists/specialty/`](checklists/specialty/) | Paper versions of specialty audits |
+| [`docs/06-MORE-AUDITS-FEATURES-PLAN.md`](docs/06-MORE-AUDITS-FEATURES-PLAN.md) | Plan for specialty audits |
+| [`docs/07-MORE-AUDITS-REVIEW.md`](docs/07-MORE-AUDITS-REVIEW.md) | Review after specialty audits |
 | [`deploy/DEPLOY.md`](deploy/DEPLOY.md) | **Deploy step-by-step** |
 | [`deploy/store-inspection-tablet.zip`](deploy/store-inspection-tablet.zip) | Ready-to-install tablet package |
 

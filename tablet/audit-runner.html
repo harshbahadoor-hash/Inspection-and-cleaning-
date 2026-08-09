@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b3d2e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Audit runner</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./app.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div>
+      <h1 id="title">Specialty audit</h1>
+      <div class="sub"><span data-store-name>Store</span> · <span id="meta"></span></div>
+    </div>
+    <div class="save-pill">Unsaved</div>
+  </header>
+  <main class="wrap">
+    <div class="card">
+      <p class="hint" id="desc"></p>
+      <label class="field">Inspector / staff<input id="inspector" type="text" /></label>
+      <label class="field">Session note / zone<input id="sessionNote" type="text" placeholder="e.g. Food aisle A / after Diwali" /></label>
+      <div class="progress"><span id="progBar"></span></div>
+      <div class="hint" id="progText">0%</div>
+      <div class="stat-row">
+        <div class="stat"><div class="n" id="score">—</div><div class="l">Score</div></div>
+        <div class="stat"><div class="n" id="crit">0</div><div class="l">Critical</div></div>
+        <div class="stat"><div class="n" id="passPct">—</div><div class="l">Pass rate</div></div>
+      </div>
+    </div>
+    <div id="sections"></div>
+    <div class="card">
+      <label class="field">Summary / next focus<textarea id="summary"></textarea></label>
+      <div class="btn-row">
+        <a class="btn btn-ghost" href="./audits.html">Hub</a>
+        <button class="btn btn-secondary" id="btnExport" type="button">Export</button>
+        <button class="btn btn-primary" id="btnSave" type="button">Save</button>
+      </div>
+    </div>
+  </main>
+  <script src="./app.js"></script>
+  <script src="./audits-data.js"></script>
+  <script>
+    const App = StoreApp;
+    App.wireSettingsBasics();
+    App.renderBottomNav("more");
+
+    const params = new URLSearchParams(location.search);
+    const auditId = params.get("id") || "receiving";
+    const audit = StoreAudits.getAudit(auditId);
+    if (!audit) {
+      document.body.innerHTML = "<main class='wrap'><div class='card'>Unknown audit. <a href='./audits.html'>Back</a></div></main>";
+      throw new Error("unknown audit");
+    }
+
+    document.getElementById("title").textContent = audit.name;
+    document.getElementById("desc").textContent = audit.description;
+    document.getElementById("meta").textContent = audit.cadence + " · /" + audit.scoreMax;
+
+    const date = App.todayISO();
+    let n = 1;
+    while (App.getSpecialty(auditId, date + "_" + n)) n++;
+    // resume latest same-day draft if incomplete
+    const sameDay = App.listSpecialtySessions(auditId).find(k => k.startsWith(date));
+    let sessionKey = sameDay || (date + "_" + n);
+    if (!sameDay) n = 1; // will create fresh
+    if (!App.getSpecialty(auditId, sessionKey)) {
+      sessionKey = date + "_" + (App.listSpecialtySessions(auditId).filter(k => k.startsWith(date)).length + 1);
+    }
+
+    function blank() {
+      return {
+        auditId, key: sessionKey, date, createdAt: new Date().toISOString(),
+        inspector: "", sessionNote: "", items: {}, photoIds: {}, summary: "", total: 0, max: audit.scoreMax,
+      };
+    }
+
+    let state = App.getSpecialty(auditId, sessionKey) || blank();
+    if (!state.key) state.key = sessionKey;
+    App.saveSpecialty(auditId, sessionKey, state);
+
+    function allIds() {
+      const ids = [];
+      audit.sections.forEach(sec => sec.items.forEach((_, i) => ids.push(sec.id + "_" + i)));
+      return ids;
+    }
+
+    function persist() {
+      state.inspector = document.getElementById("inspector").value.trim();
+      state.sessionNote = document.getElementById("sessionNote").value.trim();
+      state.summary = document.getElementById("summary").value.trim();
+      state.total = App.scoreSpecialty(state, audit.scoreMax);
+      const ids = allIds();
+      const answered = App.countAnswered(state.items, ids);
+      App.updateProgress(document.getElementById("progBar"), document.getElementById("progText"), answered, ids.length);
+      document.getElementById("score").textContent = state.total + "/" + audit.scoreMax;
+      let crit = 0, pass = 0, rated = 0;
+      Object.values(state.items).forEach(v => {
+        if (!v || !v.value || v.value === "na") return;
+        rated++;
+        if (v.value === "critical") crit++;
+        if (v.value === "pass" || v.value === "done" || v.value === "yes") pass++;
+      });
+      document.getElementById("crit").textContent = crit;
+      document.getElementById("passPct").textContent = rated ? Math.round(pass / rated * 100) + "%" : "—";
+      App.saveSpecialty(auditId, sessionKey, state);
+      document.getElementById("meta").textContent = `${audit.cadence} · ${sessionKey}`;
+    }
+
+    function build() {
+      document.getElementById("inspector").value = state.inspector || "";
+      document.getElementById("sessionNote").value = state.sessionNote || "";
+      document.getElementById("summary").value = state.summary || "";
+      const root = document.getElementById("sections");
+      root.innerHTML = "";
+      audit.sections.forEach((sec, idx) => {
+        const det = document.createElement("details");
+        det.className = "section";
+        if (idx === 0) det.open = true;
+        const ids = sec.items.map((_, i) => sec.id + "_" + i);
+        const summary = document.createElement("summary");
+        const count = () => App.countAnswered(state.items, ids);
+        summary.innerHTML = `<span></span><span class="badge"></span>`;
+        summary.querySelector("span").textContent = sec.title;
+        summary.querySelector(".badge").textContent = `${count()}/${ids.length}`;
+        const body = document.createElement("div");
+        body.className = "body";
+        if (sec.cue) {
+          const cue = document.createElement("div");
+          cue.className = "walk-cue";
+          cue.textContent = sec.cue;
+          body.appendChild(cue);
+        }
+        sec.items.forEach((text, i) => {
+          const id = sec.id + "_" + i;
+          const cur = state.items[id] || { value: "", note: "" };
+          const sourceId = `spec:${auditId}:${sessionKey}:${id}`;
+          body.appendChild(App.createCheckItem({
+            id, text, mode: "status",
+            value: cur.value, note: cur.note,
+            sourceId, autoAction: true, enablePhoto: true,
+            owner: () => state.inspector || "Inspector",
+            location: audit.name + " · " + sec.title,
+            getValue: () => (state.items[id] || {}).value,
+            getPhotoIds: () => (state.photoIds && state.photoIds[id]) || [],
+            onPhotos: (pids) => { state.photoIds = state.photoIds || {}; state.photoIds[id] = pids; persist(); },
+            onUpdate: ({ value, note }) => {
+              state.items[id] = { value, note };
+              summary.querySelector(".badge").textContent = `${count()}/${ids.length}`;
+              summary.querySelector(".badge").classList.toggle("done", count() === ids.length);
+              persist();
+              App.maybeUpsertFromCheck({
+                sourceId, text: `[${audit.name}] ${text}`, value, note, mode: "status",
+                owner: state.inspector || "Inspector",
+                location: (state.sessionNote ? state.sessionNote + " · " : "") + sec.title,
+              });
+            },
+          }));
+        });
+        det.appendChild(summary);
+        det.appendChild(body);
+        root.appendChild(det);
+      });
+      App.ensureSingleAccordion(root);
+      persist();
+    }
+
+    ["inspector","sessionNote","summary"].forEach(id => document.getElementById(id).oninput = persist);
+    document.getElementById("btnSave").onclick = () => { persist(); App.toast("Audit saved · " + state.total + "/" + audit.scoreMax); };
+    document.getElementById("btnExport").onclick = () => App.exportRecord("Specialty_" + auditId, state);
+    build();
+  </script>
+</body>
+</html>
