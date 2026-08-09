@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Daily Opening / Midday / Closing Checklist</title>
+  <style>
+    :root {
+      --ink: #1a1a1a;
+      --line: #333;
+      --muted: #555;
+      --accent: #0b3d2e;
+      --warn: #7a1f1f;
+      --paper: #f7f4ef;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+      margin: 0;
+      padding: 16px;
+      font-size: 12px;
+      line-height: 1.35;
+    }
+    h1 { font-size: 18px; margin: 0 0 4px; color: var(--accent); }
+    h2 { font-size: 14px; margin: 14px 0 6px; border-bottom: 2px solid var(--accent); padding-bottom: 2px; }
+    .meta { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; margin-bottom: 10px; }
+    .meta div { border-bottom: 1px dotted #999; padding: 2px 0; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
+    th, td { border: 1px solid var(--line); padding: 4px 6px; vertical-align: top; }
+    th { background: #e4efe9; text-align: left; }
+    .box { width: 12px; height: 12px; border: 1.5px solid #000; display: inline-block; margin-right: 4px; vertical-align: middle; }
+    .rules { background: #fff; border: 2px solid var(--warn); padding: 8px; margin-top: 8px; }
+    .sign { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .sign div { border-top: 1px solid #000; padding-top: 4px; min-height: 36px; }
+    @media print {
+      body { background: #fff; padding: 0; font-size: 11px; }
+      .noprint { display: none; }
+      h2 { break-after: avoid; }
+      table { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <p class="noprint"><strong>Print tip:</strong> Print double-sided, laminate optional. Fill daily.</p>
+  <h1>Daily Store Checklist — Opening / Midday / Closing</h1>
+  <p>Pooja + General Retail + Food · Corner shop dust/wind control included</p>
+  <div class="meta">
+    <div>Store: ______________________________</div>
+    <div>Date: ____________________</div>
+    <div>Shift staff: _________________________</div>
+    <div>Manager: ____________________</div>
+  </div>
+
+  <h2>A. Opening (10–15 min)</h2>
+  <table>
+    <tr><th>#</th><th>Check</th><th>Done</th></tr>
+    <tr><td>1</td><td>Door closes; seals OK; entrance mat present &amp; cleaned</td><td><span class="box"></span></td></tr>
+    <tr><td>2</td><td>Sweep outside pavement strip + entrance inside</td><td><span class="box"></span></td></tr>
+    <tr><td>3</td><td>Walkways clear — no boxes/bales/loose products</td><td><span class="box"></span></td></tr>
+    <tr><td>4</td><td>Exits &amp; fire extinguisher path clear</td><td><span class="box"></span></td></tr>
+    <tr><td>5</td><td>Lights/fans OK; checkout clean; no personal items</td><td><span class="box"></span></td></tr>
+    <tr><td>6</td><td>Food glance: no leaking/swollen/chewed packs on display</td><td><span class="box"></span></td></tr>
+    <tr><td>7</td><td>Smell check; bins OK; quarantine undisturbed</td><td><span class="box"></span></td></tr>
+    <tr><td>8</td><td>Overnight pest evidence? Isolate + report</td><td><span class="box"></span></td></tr>
+  </table>
+  <p>Opened by: __________ Time: ______ Sign: __________</p>
+
+  <h2>B. Midday (5–10 min)</h2>
+  <table>
+    <tr><th>#</th><th>Check</th><th>Done</th></tr>
+    <tr><td>1</td><td>All aisles still passable for two people</td><td><span class="box"></span></td></tr>
+    <tr><td>2</td><td>Remove boxes/cartons left in aisles</td><td><span class="box"></span></td></tr>
+    <tr><td>3</td><td>Re-sweep entrance if windy/dusty; clean spills</td><td><span class="box"></span></td></tr>
+    <tr><td>4</td><td>Food/pooja tidy; damaged packs to quarantine</td><td><span class="box"></span></td></tr>
+    <tr><td>5</td><td>Checkout queue + receiving not blocking customers</td><td><span class="box"></span></td></tr>
+  </table>
+  <p>Checked by: __________ Time: ______ Sign: __________</p>
+
+  <h2>C. Closing (10–15 min)</h2>
+  <table>
+    <tr><th>#</th><th>Check</th><th>Done</th></tr>
+    <tr><td>1</td><td>Final aisle walk clear for morning</td><td><span class="box"></span></td></tr>
+    <tr><td>2</td><td>Empty cartons to carton area only</td><td><span class="box"></span></td></tr>
+    <tr><td>3</td><td>Sweep floors; mop sticky areas; food debris gone</td><td><span class="box"></span></td></tr>
+    <tr><td>4</td><td>Expired/damaged food to quarantine + note</td><td><span class="box"></span></td></tr>
+    <tr><td>5</td><td>Checkout cleaned &amp; secured; bins emptied</td><td><span class="box"></span></td></tr>
+    <tr><td>6</td><td>No open food on counters; stockroom walkway OK</td><td><span class="box"></span></td></tr>
+    <tr><td>7</td><td>Doors closed; pest sightings logged; manager informed of majors</td><td><span class="box"></span></td></tr>
+  </table>
+  <p>Closed by: __________ Time: ______ Manager: __________</p>
+
+  <h2>D. Daily food spot-check (5 random items)</h2>
+  <table>
+    <tr><th>#</th><th>Product</th><th>Date OK?</th><th>Pack OK?</th><th>Action</th></tr>
+    <tr><td>1</td><td></td><td>Y / N</td><td>Y / N</td><td></td></tr>
+    <tr><td>2</td><td></td><td>Y / N</td><td>Y / N</td><td></td></tr>
+    <tr><td>3</td><td></td><td>Y / N</td><td>Y / N</td><td></td></tr>
+    <tr><td>4</td><td></td><td>Y / N</td><td>Y / N</td><td></td></tr>
+    <tr><td>5</td><td></td><td>Y / N</td><td>Y / N</td><td></td></tr>
+  </table>
+
+  <h2>E. Alert ticks (report same day)</h2>
+  <p>
+    <span class="box"></span> Droppings
+    <span class="box"></span> Chewed pack
+    <span class="box"></span> Insects
+    <span class="box"></span> Bad smell
+    <span class="box"></span> Leak/water
+    <span class="box"></span> Outside rubbish
+  </p>
+  <p>Location / action: _______________________________________________</p>
+
+  <div class="rules">
+    <strong>Staff rules:</strong> No boxes in aisles · Damaged/expired/pest food → quarantine + report · Cartons → carton area · Spills now · Personal bags in staff area only · FEFO for food.
+  </div>
+</body>
+</html>
