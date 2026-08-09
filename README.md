@@ -13,15 +13,14 @@ This pack is a **full store recovery + hygiene + pest + food-safety + stock + st
 2. Download [`deploy/store-inspection-tablet.zip`](deploy/store-inspection-tablet.zip) if installing offline  
 3. **Add to Home Screen** → enter store name + staff list  
 4. Use **Daily** every day · **Weekly** every week · **Master** for recovery  
-5. Clear **Actions** (Overdue / P0 first) · Sunday: **WhatsApp summary** + Export JSON  
-6. Use **Analytics** + **Owner scorecard** for KPIs  
+5. Clear **Actions** (Overdue / P0 first) · Sunday: **WhatsApp summary** + Export JSON + **Export photos ZIP**  
+6. Use **Analytics** + **Owner scorecard** for KPIs · **Audits hub** for specialty checks  
 
-### Tablet app v2 highlights
-- KPI command center + charts  
-- Reliable Actions (no missed/duplicate P0s)  
-- Food checks in daily % + auto quarantine Actions  
-- Photos, PIN, import/export, disposal log, pest stations  
-- Auto-suggested weekly/master scores  
+### Tablet app highlights (v4)
+- KPI command center + charts + specialty audits (12) + quiz/spot-check  
+- Inventory×20 **count sheet** with accuracy %  
+- Pest **zone heatmap** · midday reminder · photos ZIP backup  
+- Reliable Actions (`sourceId` upsert) · food progress · PIN · import/export  
 
 ### Paper / Markdown backup
 1. Read [`docs/00-HOW-TO-USE.md`](docs/00-HOW-TO-USE.md) and [`docs/01-WHAT-TO-DO-SUGGESTIONS.md`](docs/01-WHAT-TO-DO-SUGGESTIONS.md)  
@@ -66,19 +65,21 @@ This pack is a **full store recovery + hygiene + pest + food-safety + stock + st
 | [`tablet/weekly.html`](tablet/weekly.html) | Weekly inspection + auto-score /35 |
 | [`tablet/master.html`](tablet/master.html) | Full recovery audit + sessions /75 |
 | [`tablet/actions.html`](tablet/actions.html) | Action register + overdue filter |
-| [`tablet/pest.html`](tablet/pest.html) | Sightings, entry points, stations |
+| [`tablet/pest.html`](tablet/pest.html) | Sightings, entry points, stations, zone heatmap |
 | [`tablet/deadstock.html`](tablet/deadstock.html) | Dead-stock + burn-down |
 | [`tablet/disposal.html`](tablet/disposal.html) | Food disposal log |
-| [`tablet/analytics.html`](tablet/analytics.html) | Trends & insights charts |
+| [`tablet/analytics.html`](tablet/analytics.html) | Trends, insights, pest heatmap |
 | [`tablet/scorecard.html`](tablet/scorecard.html) | Owner monthly KPIs |
 | [`docs/02-TABLET-USAGE-PLAN.md`](docs/02-TABLET-USAGE-PLAN.md) | Detailed tablet rollout plan |
 | [`tablet/audits.html`](tablet/audits.html) | Specialty audits hub (12 checklists) |
-| [`tablet/audit-runner.html`](tablet/audit-runner.html) | Generic specialty audit runner |
+| [`tablet/audit-runner.html`](tablet/audit-runner.html) | Specialty runner (+ inventory×20 count sheet) |
 | [`tablet/quiz.html`](tablet/quiz.html) | Staff knowledge quiz |
 | [`tablet/spotcheck.html`](tablet/spotcheck.html) | Random zone spot-check |
 | [`checklists/specialty/`](checklists/specialty/) | Paper versions of specialty audits |
 | [`docs/06-MORE-AUDITS-FEATURES-PLAN.md`](docs/06-MORE-AUDITS-FEATURES-PLAN.md) | Plan for specialty audits |
 | [`docs/07-MORE-AUDITS-REVIEW.md`](docs/07-MORE-AUDITS-REVIEW.md) | Review after specialty audits |
+| [`docs/08-OPS-TOOLS-V4-PLAN.md`](docs/08-OPS-TOOLS-V4-PLAN.md) | Ops tools v4 plan |
+| [`docs/09-OPS-TOOLS-V4-REVIEW.md`](docs/09-OPS-TOOLS-V4-REVIEW.md) | Ops tools v4 review |
 | [`deploy/DEPLOY.md`](deploy/DEPLOY.md) | **Deploy step-by-step** |
 | [`deploy/store-inspection-tablet.zip`](deploy/store-inspection-tablet.zip) | Ready-to-install tablet package |
 

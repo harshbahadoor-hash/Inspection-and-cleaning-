@@ -23,6 +23,7 @@
 
   <main class="wrap">
     <div class="priority-banner hidden" id="priorityBanner"></div>
+    <div class="priority-banner midday hidden" id="middayBanner"></div>
 
     <div class="kpi-grid" id="kpiGrid"></div>
 
@@ -47,7 +48,7 @@
         <a class="home-tile warn" href="./master.html"><strong>Master audit</strong><span>Recovery score /75</span></a>
         <a class="home-tile danger" href="./actions.html"><strong>Actions</strong><span>P0–P4 with overdue filter</span></a>
         <a class="home-tile danger" href="./audits.html"><strong>Specialty audits</strong><span>12 targeted checklists · due badges</span></a>
-        <a class="home-tile" href="./pest.html"><strong>Pest log</strong><span>Sightings · entry points · photos</span></a>
+        <a class="home-tile" href="./pest.html"><strong>Pest log</strong><span>Zones · heatmap · photos</span></a>
         <a class="home-tile" href="./spotcheck.html"><strong>Spot-check</strong><span>Random zone walk now</span></a>
         <a class="home-tile" href="./analytics.html"><strong>Analytics</strong><span>Charts · streaks · burn-down</span></a>
       </div>
@@ -60,12 +61,16 @@
       <label class="field"><span style="display:flex;gap:8px;align-items:center"><input id="simpleMode" type="checkbox" style="width:auto;min-height:auto" /> Simple mode (OK / PROBLEM labels)</span></label>
       <label class="field"><span style="display:flex;gap:8px;align-items:center"><input id="pinEnabled" type="checkbox" style="width:auto;min-height:auto" /> Require PIN for delete / reset</span></label>
       <label class="field">Manager PIN<input id="managerPin" type="password" placeholder="4+ digits" /></label>
+      <label class="field"><span style="display:flex;gap:8px;align-items:center"><input id="remindMidday" type="checkbox" style="width:auto;min-height:auto" /> Midday reminder banner</span></label>
+      <label class="field">Midday reminder hour (0–23)<input id="middayHour" type="number" min="0" max="23" step="1" /></label>
+      <label class="field"><span style="display:flex;gap:8px;align-items:center"><input id="notifyMidday" type="checkbox" style="width:auto;min-height:auto" /> Browser notification for midday (once/day)</span></label>
       <div class="btn-row">
         <button class="btn btn-primary" id="btnSaveSettings" type="button">Save settings</button>
         <button class="btn btn-secondary" id="btnSummary" type="button">WhatsApp summary</button>
       </div>
       <div class="btn-row" style="margin-top:8px">
         <button class="btn btn-secondary" id="btnExportAll" type="button">Export JSON</button>
+        <button class="btn btn-secondary" id="btnExportPhotos" type="button">Export photos ZIP</button>
         <label class="btn btn-ghost" style="display:flex;align-items:center;justify-content:center;margin:0">
           Import JSON
           <input id="importFile" type="file" accept="application/json,.json" hidden />
@@ -98,10 +103,22 @@
       document.getElementById("simpleMode").checked = !!db.settings.simpleMode;
       document.getElementById("pinEnabled").checked = !!db.settings.pinEnabled;
       document.getElementById("managerPin").value = db.settings.managerPin || "";
+      document.getElementById("remindMidday").checked = db.settings.remindMidday !== false;
+      document.getElementById("middayHour").value = db.settings.middayHour != null ? db.settings.middayHour : 12;
+      document.getElementById("notifyMidday").checked = !!db.settings.notifyMidday;
       document.getElementById("backupHint").textContent = k.lastBackupISO
-        ? "Last backup/export: " + k.lastBackupISO + " · Export every Sunday"
-        : "No backup yet — tap WhatsApp summary or Export JSON today";
+        ? "Last backup/export: " + k.lastBackupISO + " · Export JSON + photos ZIP every Sunday"
+        : "No backup yet — tap WhatsApp summary, Export JSON, and Export photos ZIP";
 
+      const mid = App.reminderStatus(db);
+      const midBanner = document.getElementById("middayBanner");
+      if (mid.show) {
+        midBanner.classList.remove("hidden");
+        midBanner.innerHTML = `<strong>Midday:</strong> ${App.escapeHtml(mid.message)} · <a href="./daily.html">Open Daily</a>`;
+      } else {
+        midBanner.classList.add("hidden");
+      }
+      App.maybeNotifyMidday();
       const grid = document.getElementById("kpiGrid");
       const cells = [
         { n: k.p0p1, l: "Open P0/P1", cls: k.p0p1 ? "alert" : "" },
@@ -148,12 +165,16 @@
       db.settings.simpleMode = document.getElementById("simpleMode").checked;
       db.settings.pinEnabled = document.getElementById("pinEnabled").checked;
       db.settings.managerPin = document.getElementById("managerPin").value;
+      db.settings.remindMidday = document.getElementById("remindMidday").checked;
+      db.settings.middayHour = Math.max(0, Math.min(23, Number(document.getElementById("middayHour").value) || 12));
+      db.settings.notifyMidday = document.getElementById("notifyMidday").checked;
       App.saveDB(db);
       App.wireSettingsBasics();
       App.toast("Settings saved");
       refresh();
     };
     document.getElementById("btnExportAll").onclick = () => App.exportRecord("ALL", App.loadDB());
+    document.getElementById("btnExportPhotos").onclick = () => App.exportPhotosZip();
     document.getElementById("btnSummary").onclick = () => App.exportTextSummary();
     document.getElementById("importFile").onchange = async (e) => {
       const file = e.target.files && e.target.files[0];

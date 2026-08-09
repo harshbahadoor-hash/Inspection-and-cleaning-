@@ -418,6 +418,76 @@ label.field textarea { min-height: 96px; resize: vertical; }
 .stat .n { font-size: 1.35rem; font-weight: 800; color: var(--brand); }
 .stat .l { font-size: 0.72rem; color: var(--muted); }
 
+.priority-banner.midday {
+  background: linear-gradient(135deg, #fff4d6, #e5f5ec);
+  border-color: #e0c988;
+}
+.priority-banner.midday strong { color: var(--major); }
+
+.inv-table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.inv-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 640px;
+  font-size: 0.88rem;
+}
+.inv-table th,
+.inv-table td {
+  border-bottom: 1px solid var(--line);
+  padding: 6px;
+  text-align: left;
+  vertical-align: middle;
+}
+.inv-table th {
+  background: #f4f0e8;
+  color: var(--brand);
+  font-size: 0.75rem;
+  position: sticky;
+  top: 0;
+}
+.inv-table input,
+.inv-table select {
+  width: 100%;
+  min-height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 6px 8px;
+  font: inherit;
+  background: #fff;
+}
+.inv-table tr.mismatch td {
+  background: var(--bad-bg);
+}
+
+.heat-list { display: grid; gap: 8px; }
+.heat-row {
+  display: grid;
+  grid-template-columns: minmax(110px, 1.2fr) 1fr 36px;
+  gap: 8px;
+  align-items: center;
+}
+.heat-label { font-size: 0.82rem; color: var(--ink); }
+.heat-track {
+  height: 14px;
+  background: #e8e2d6;
+  border-radius: 999px;
+  overflow: hidden;
+}
+.heat-track span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #c2781a, #8b1e1e);
+  border-radius: 999px;
+  min-width: 0;
+}
+.heat-track span.hot { background: linear-gradient(90deg, #b45309, #7f1d1d); }
+.heat-n { font-weight: 800; text-align: right; color: var(--brand); font-size: 0.9rem; }
+
 .offline-banner {
   display: none;
   background: #14231c;

@@ -200,7 +200,7 @@
       cadence: "Monthly",
       cadenceDays: 30,
       scoreMax: 20,
-      description: "Count 20 random SKUs — system vs physical.",
+      description: "Count 20 random SKUs — system vs physical. Use the on-screen count sheet.",
       sections: [
         { id: "prep", title: "Prep", cue: "Pick mix of zones", items: [
           "20 SKUs selected across food/pooja/retail",
