@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#0b3d2e" />
-  <title>Master Audit · Tablet</title>
+  <title>Master Audit</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="stylesheet" href="./app.css" />
 </head>
@@ -12,16 +12,16 @@
   <header class="app-header">
     <div>
       <h1>Master full audit</h1>
-      <div class="sub"><span data-store-name>Store</span> · <span id="dateLabel"></span></div>
+      <div class="sub"><span data-store-name>Store</span> · <span id="sessionLabel"></span></div>
     </div>
     <div class="save-pill">Unsaved</div>
   </header>
-
   <main class="wrap">
     <div class="card">
-      <p class="hint">Owner/manager recovery audit. Complete Safety first. You can pause anytime — draft auto-saves on this tablet.</p>
-      <label class="field">Inspector / owner
-        <input id="inspector" type="text" />
+      <p class="hint">Owner recovery audit. Safety first. Sessions are versioned — reset archives instead of destroying.</p>
+      <label class="field">Inspector / owner<input id="inspector" type="text" /></label>
+      <label class="field">Session
+        <select id="sessionSelect"></select>
       </label>
       <div class="progress"><span id="progBar"></span></div>
       <div id="progText" class="hint">0%</div>
@@ -30,110 +30,73 @@
         <div class="stat"><div class="n" id="band">—</div><div class="l">Rating</div></div>
         <div class="stat"><div class="n" id="critCount">0</div><div class="l">Critical</div></div>
       </div>
-      <button class="btn btn-secondary" id="btnNew" type="button" style="width:100%">Start / reset today’s draft</button>
+      <div class="btn-row">
+        <button class="btn btn-secondary" id="btnAuto" type="button">Auto-suggest scores</button>
+        <button class="btn btn-ghost" id="btnNew" type="button">New session</button>
+      </div>
     </div>
-
     <div id="sections"></div>
-
     <div class="card">
-      <h2>Management score (0–5 each)</h2>
+      <h2>Management score (0–5)</h2>
       <div class="score-grid" id="scoreGrid"></div>
     </div>
-
     <div class="card">
       <h2>Owner walk</h2>
-      <label class="field">First 10 seconds impression<textarea id="firstImpression"></textarea></label>
-      <div class="hint">Would I comfortably buy food here?</div>
+      <label class="field">First 10 seconds<textarea id="firstImpression"></textarea></label>
+      <div class="hint">Would I buy food here?</div>
       <div id="buyFood" style="margin:8px 0 12px"></div>
       <label class="field">If I did nothing for 12 months, what gets worse?<textarea id="twelveMonths"></textarea></label>
-      <label class="field">Biggest 5 problems (one per line)<textarea id="biggest5"></textarea></label>
+      <label class="field">Biggest 5 problems<textarea id="biggest5"></textarea></label>
+      <div class="btn-row">
+        <button class="btn btn-secondary" id="btnExport" type="button">Export</button>
+        <button class="btn btn-primary" id="btnSave" type="button">Save</button>
+      </div>
     </div>
   </main>
-
-  <nav class="bottom-bar">
-    <a class="btn btn-ghost" href="./index.html">Home</a>
-    <button class="btn btn-secondary" id="btnExport" type="button">Export</button>
-    <button class="btn btn-primary" id="btnSave" type="button">Save</button>
-  </nav>
-
   <script src="./app.js"></script>
   <script>
     const App = StoreApp;
     App.wireSettingsBasics();
-    const date = App.todayISO();
-    document.getElementById("dateLabel").textContent = date;
+    App.renderBottomNav("more");
 
     const SECTIONS = [
-      { id: "1", title: "1. Immediate safety & emergency", items: [
-        "Customer entrance completely accessible","Emergency exits accessible","No boxes blocking exits","No bales blocking exits",
-        "No unstable stacks","No objects likely to fall onto customers","No exposed electrical wires","No dangerous electrical connections",
-        "No major water leaks","No slippery floor","No broken glass or sharp objects","Fire extinguishers accessible",
-        "Fire equipment not blocked","Staff can move safely through backroom","Customer walkways sufficiently clear","Heavy stock stored safely",
+      { id: "safety", title: "1. Immediate safety", cue: "Stop if Critical", scoreKey: "safety", items: [
+        "Customer entrance accessible","Emergency exits accessible","No boxes/bales blocking exits","No unstable stacks",
+        "No objects likely to fall","No exposed / dangerous electrics","No major water leaks","No slippery floor / broken glass",
+        "Fire extinguishers accessible & not blocked","Staff can move safely in backroom","Customer walkways sufficiently clear","Heavy stock stored safely",
       ]},
-      { id: "2", title: "2. Customer entrance (wind/dirt)", items: [
-        "Pavement outside reasonably clean","No rubbish accumulated outside","No stagnant water","No strong unpleasant smell",
-        "No pest harbourage outside","No overflowing bins","No damaged exterior pest entry","No obvious rodent holes",
-        "No excessive weeds/debris at walls","Signage clean","Shopfront clean","Door clean","Door handles clean","Door closes properly",
-        "No large gap under door","Door seals intact","No obvious pest entry at door","Entrance mat present","Mat clean","Mat not damaged",
-        "Dirt not carried heavily inside","No boxes at entrance","No stock obstructing entrance","Entrance visually welcoming",
+      { id: "entrance", title: "2. Entrance (wind/dirt)", cue: "Outside then door", scoreKey: "clean", items: [
+        "Pavement outside clean enough","No rubbish / stagnant water","No pest harbourage outside","No rodent holes / wall debris",
+        "Shopfront/signage acceptable","Door closes; seals OK; no large under-door gap","Mat present, clean, effective","No boxes/stock at entrance","Dirt not carried heavily inside",
       ]},
-      { id: "3", title: "3. Customer walkways", items: [
-        "Walk without turning sideways","Two customers can reasonably pass","No boxes in walkway","No bales in walkway",
-        "No loose products on floor","No cables across walkway","Displays not obstructing","Baskets/trolleys not obstructing",
-        "Shelves not dangerous into aisle","No low trip hazards","Corners easy to navigate","Customers can reach shelves",
-        "Staff can replenish without blocking","Clear route entrance→store→checkout→exit","Basket test comfortable (pass=YES)",
+      { id: "walk", title: "3. Walkways", cue: "Basket test", scoreKey: "walk", items: [
+        "Walk without turning sideways","Two customers can pass","No boxes/bales in walkways","No trip hazards / cables",
+        "Clear route entrance→checkout→exit","Basket test comfortable",
       ]},
-      { id: "4", title: "4. General cleanliness", items: [
-        "Floors swept/mopped appropriately","No visible dirt/food debris","No mouse droppings","No insect remains","No standing water",
-        "No sticky areas","Corners cleaned","Under shelving cleaned","Behind equipment cleaned","Walls free of mould/grease/cobwebs",
-        "Ceiling OK (cobwebs/mould/water)","Fans clean and safe","Lights clean/working/adequate",
+      { id: "clean", title: "4. Cleanliness", cue: "Under/behind shelves", scoreKey: "clean", items: [
+        "Floors swept/mopped; corners done","No droppings / insect remains","Under shelving cleaned","Fans/lights acceptable","No mould / strong smell unexplained",
       ]},
-      { id: "5", title: "5. Shelves & fixtures", items: [
-        "Shelves clean/dust-free","No sticky residue/rust affecting products","No sharp edges/broken shelves","Shelves stable/not overloaded",
-        "Under shelves clean/no rubbish","No pest evidence under shelves","Behind shelves accessible/clean","No droppings/insects behind shelves",
+      { id: "food", title: "5. Food / expiry / quarantine / storage", cue: "Food bay", scoreKey: "food", items: [
+        "Food off floor; protected; away from chemicals","No leaking/swollen/chewed packs on sale","Expired removed; FEFO practiced",
+        "Quarantine marked, separated, ≤48h decisions","Bulk lids closed","Fridge OK if used","Disposal decisions recorded",
       ]},
-      { id: "6", title: "6–9. Food section / expiry / quarantine / storage", items: [
-        "Food separated from unsuitable materials","Food protected from contamination","No food on floor","Food area clean/no strong smell",
-        "No leaking/swollen/torn/chewed packs on sale","Labels/dates readable","Expired food removed","Near-expiry identified",
-        "FEFO practiced (old before new)","Quarantine clearly marked & separated","Staff understand quarantine","No accidental return from quarantine",
-        "Disposal decisions recorded","Food stored off floor","No food with chemicals/rubbish","No food under leaks","Cardboard not excessive","Storage not overcrowded",
+      { id: "pest", title: "6. Pests / entry / management", cue: "Torch + perimeter", scoreKey: "pest", items: [
+        "Rodent evidence checked/actioned","Insect/SPI activity checked","Entry points logged & temporary sealed","Contractor/monitoring current","Staff report sightings correctly",
       ]},
-      { id: "10", title: "10–13. Pests (mice/insects/entry/management)", items: [
-        "No live/dead mouse (or actioned)","No droppings (or actioned)","No gnaw/chewed packs (or actioned)","Hotspots checked (under/behind/stockroom)",
-        "Outside perimeter checked","Door/wall/pipe/drain entry points inspected","Temporary seals done for large gaps","Insect activity checked around food",
-        "Professional pest provider identified","Service/monitoring records available","Staff know how to report sightings",
+      { id: "dead", title: "7. Dead stock / boxes / bales", cue: "Piles & bays", scoreKey: "dead", items: [
+        "Rotten/obsolete identified","KEEP/CLEARANCE/RETURN/QUARANTINE/DISPOSE underway","Carton bay used; aisles free","Bales identified/stable/not blocking","Dead-stock Rs estimated",
       ]},
-      { id: "14", title: "14–17. Dead stock / boxes / bales", items: [
-        "Rotten/obsolete stock identified","Decisions KEEP/CLEARANCE/RETURN/QUARANTINE/DISPOSE started","Dead-stock cost estimated",
-        "Empty/broken/wet/pest cartons removed","Cartons not blocking aisles/exits","Cartons in designated area only",
-        "Bales identified & counted","Bales stable & not blocking customers/exits","Bales not creating pest harbourage",
+      { id: "storage", title: "8. Stockroom / receiving / locations", cue: "Doorway understanding test", scoreKey: "storage", items: [
+        "Stockroom understandable + walkway clear","Receiving dedicated & cleared after delivery","Labels/locations started","Inventory spot-check culture exists",
       ]},
-      { id: "18", title: "18–21. Stockroom / receiving / locations / inventory", items: [
-        "Stockroom understandable from doorway","Clear stockroom walkway","Products categorised/labelled","No abandoned piles/rubbish",
-        "Dedicated receiving area","Deliveries don't block customers","Damaged/expiry checked on receive","Receiving cleared after delivery",
-        "Racks/shelves labelled","Staff understand location system","Inventory spot-check started (20 items)",
+      { id: "staff", title: "9. Staff behaviour / knowledge", cue: "Observe without warning", scoreKey: "staff", items: [
+        "No boxes left in aisles","Spills cleaned; damaged/pest reported","Personal items in staff area","Know expired / mouse / carton / FEFO answers","Floor Captain or duty names clear",
       ]},
-      { id: "22", title: "22–24. Staff behaviour / knowledge / belongings", items: [
-        "Staff don't leave boxes in aisles","Staff return products/packaging properly","Staff clean spills promptly",
-        "Staff report damaged stock & pests","Staff rotate stock / use quarantine","Personal belongings in designated area only",
-        "Staff know expired-food process","Staff know mouse response","Staff know carton destination","Staff know boxes not allowed in aisles",
+      { id: "cx", title: "10. CX / pooja / retail / checkout", cue: "Customer eyes", scoreKey: "cx", items: [
+        "Can walk/find/prices OK","Smell/trust OK; would buy food","Pooja grouped; oils/camphor safe from heat/food","Checkout clean & approachable","Dead stock off prime space",
       ]},
-      { id: "25", title: "25–29. CX / presentation / pooja / retail / checkout", items: [
-        "Can find products reasonably","Can walk comfortably","Prices visible","Shop smells clean","Shop looks trustworthy",
-        "Would buy food here","Products faced forward / categories grouped","No dead stock on prime space",
-        "Pooja grouped (incense/camphor/wicks/oils/lamps/festival)","Pooja free of random boxes/heavy dust",
-        "General retail categories clear","Checkout clean, no personal items, queue clear",
-      ]},
-      { id: "30", title: "30–36. Waste / cleaning / building / dust / moisture", items: [
-        "Bins available & not overflowing","Waste not accumulating inside","Cleaning tools present & not with food",
-        "Written cleaning schedule exists (or tablet daily used)","Restroom/staff area hygienic if applicable",
-        "Building defects logged","Entrance mat & door seals effective for wind/dust","High-dust areas cleaned more often",
-        "No roof/pipe leaks / damp / mould issues unaddressed","Drainage functioning",
-      ]},
-      { id: "37", title: "37–42. Odour / prices / clearance / management / docs", items: [
-        "Odour sources identified (not masked)","Price labels accurate on sample","Clearance area safe (no unsafe food) if used",
-        "Management knows dead/expired/damaged stock values roughly","Cleaning checklist records kept",
-        "Pest records kept","Disposal/receiving records kept","Action register in use",
+      { id: "ops", title: "11. Waste / cleaning / building / docs", cue: "Systems", scoreKey: "docs", items: [
+        "Waste controlled; not attracting pests","Cleaning tools OK; schedule exists","Building defects logged","Dust/wind controls working","Action register & pest records in use",
       ]},
     ];
 
@@ -144,22 +107,58 @@
       ["inventory","Inventory control"],["waste","Waste management"],["checkout","Checkout"],["docs","Documentation"],
     ];
 
-    function blankState() {
+    // map section scoreKey to SCORE_KEYS; some keys shared
+    const SECTION_TO_SCORE = {
+      safety: "safety", entrance: "clean", walk: "walk", clean: "clean", food: "food", pest: "pest",
+      dead: "dead", storage: "storage", staff: "staff", cx: "cx", ops: "docs",
+    };
+
+    let sessionKey = null;
+
+    function listSessions() {
+      const db = App.loadDB();
+      return Object.keys(db.master || {}).sort().reverse();
+    }
+
+    function blank(key) {
       return {
-        date, inspector: "", items: {}, scores: {}, firstImpression: "", buyFood: "", twelveMonths: "", biggest5: "", total: null,
+        key, date: App.todayISO(), createdAt: new Date().toISOString(), inspector: "", items: {}, scores: {}, suggested: {},
+        firstImpression: "", buyFood: "", twelveMonths: "", biggest5: "", total: 0, photoIds: {}, archived: false,
       };
     }
 
-    function getState() {
+    function ensureSession(key) {
       const db = App.loadDB();
-      if (!db.master[date]) {
-        db.master[date] = blankState();
+      if (!db.master[key]) {
+        db.master[key] = blank(key);
         App.saveDB(db);
       }
-      return db.master[date];
+      return db.master[key];
     }
 
-    let state = getState();
+    function currentKey() {
+      if (sessionKey) return sessionKey;
+      const keys = listSessions().filter(k => !(App.loadDB().master[k] || {}).archived);
+      if (keys.length) return keys[0];
+      const key = App.todayISO() + "_1";
+      ensureSession(key);
+      return key;
+    }
+
+    function fillSessionSelect() {
+      const sel = document.getElementById("sessionSelect");
+      sel.innerHTML = "";
+      listSessions().forEach(k => {
+        const o = document.createElement("option");
+        const s = App.loadDB().master[k];
+        o.value = k;
+        o.textContent = k + (s && s.total != null ? ` (${s.total}/75)` : "") + (s && s.archived ? " [archived]" : "");
+        sel.appendChild(o);
+      });
+      sel.value = sessionKey;
+    }
+
+    let state;
 
     function allIds() {
       const ids = [];
@@ -167,12 +166,17 @@
       return ids;
     }
 
-    function bandFor(total) {
-      if (total <= 30) return "Critical";
-      if (total <= 45) return "Poor";
-      if (total <= 60) return "Improve";
-      if (total <= 69) return "Good";
-      return "Excellent";
+    function valuesFor(scoreKey) {
+      const vals = [];
+      SECTIONS.forEach(sec => {
+        if (SECTION_TO_SCORE[sec.id] !== scoreKey && sec.scoreKey !== scoreKey) return;
+        sec.items.forEach((_, i) => {
+          const id = `${sec.id}_${i}`;
+          const v = state.items[id];
+          if (v && v.value) vals.push(v.value);
+        });
+      });
+      return vals;
     }
 
     function persist() {
@@ -183,103 +187,147 @@
       let total = 0;
       SCORE_KEYS.forEach(([k]) => total += Number(state.scores[k] || 0));
       state.total = total;
-      const db = App.loadDB();
-      db.master[date] = state;
-      App.saveDB(db);
-      App.setSavePill("Saved ✓", true);
       const answered = App.countAnswered(state.items, allIds());
       App.updateProgress(document.getElementById("progBar"), document.getElementById("progText"), answered, allIds().length);
       document.getElementById("totalScore").textContent = total;
-      document.getElementById("band").textContent = bandFor(total);
+      document.getElementById("band").textContent = App.bandMaster(total);
       let crit = 0;
       Object.values(state.items).forEach(v => { if (v.value === "critical") crit++; });
       document.getElementById("critCount").textContent = crit;
+      const db = App.loadDB();
+      db.master[sessionKey] = state;
+      App.saveDB(db);
+      document.getElementById("sessionLabel").textContent = sessionKey;
     }
 
-    function maybeAction(text, value, note) {
-      if (value !== "critical" && value !== "major") return;
-      if (!note || !note.trim()) return;
-      App.addAction({
-        problem: text,
-        severity: value === "critical" ? "P0" : "P1",
-        location: "Master audit",
-        action: note.trim(),
-        owner: state.inspector || "Owner",
-        deadline: App.todayISO(),
+    function build() {
+      sessionKey = currentKey();
+      state = ensureSession(sessionKey);
+      fillSessionSelect();
+      document.getElementById("inspector").value = state.inspector || "";
+      document.getElementById("firstImpression").value = state.firstImpression || "";
+      document.getElementById("twelveMonths").value = state.twelveMonths || "";
+      document.getElementById("biggest5").value = state.biggest5 || "";
+
+      const root = document.getElementById("sections");
+      root.innerHTML = "";
+      SECTIONS.forEach((sec, idx) => {
+        const det = document.createElement("details");
+        det.className = "section";
+        if (idx === 0) det.open = true;
+        const ids = sec.items.map((_, i) => `${sec.id}_${i}`);
+        const summary = document.createElement("summary");
+        const count = () => App.countAnswered(state.items, ids);
+        summary.innerHTML = `<span>${sec.title}</span><span class="badge">${count()}/${ids.length}</span>`;
+        const body = document.createElement("div");
+        body.className = "body";
+        if (sec.cue) {
+          const c = document.createElement("div");
+          c.className = "walk-cue";
+          c.textContent = sec.cue;
+          body.appendChild(c);
+        }
+        sec.items.forEach((text, i) => {
+          const id = `${sec.id}_${i}`;
+          const cur = state.items[id] || { value: "", note: "" };
+          const sourceId = `master:${sessionKey}:${id}`;
+          body.appendChild(App.createCheckItem({
+            id, text, mode: "status", value: cur.value, note: cur.note,
+            sourceId, autoAction: true, enablePhoto: true,
+            getValue: () => (state.items[id] || {}).value,
+            getPhotoIds: () => (state.photoIds && state.photoIds[id]) || [],
+            onPhotos: (pids) => { state.photoIds = state.photoIds || {}; state.photoIds[id] = pids; persist(); },
+            onUpdate: ({ value, note }) => {
+              state.items[id] = { value, note };
+              const badge = summary.querySelector(".badge");
+              badge.textContent = `${count()}/${ids.length}`;
+              badge.classList.toggle("done", count() === ids.length);
+              persist();
+              App.maybeUpsertFromCheck({ sourceId, text, value, note, mode: "status", owner: state.inspector || "Owner", location: sec.title });
+            },
+          }));
+        });
+        det.appendChild(summary);
+        det.appendChild(body);
+        root.appendChild(det);
       });
-      App.toast("Action added");
+      App.ensureSingleAccordion(root);
+
+      const scoreGrid = document.getElementById("scoreGrid");
+      scoreGrid.innerHTML = "";
+      SCORE_KEYS.forEach(([k, label]) => {
+        const lab = document.createElement("div");
+        lab.innerHTML = `${label}${state.suggested && state.suggested[k]!=null ? ` <span class="hint">(suggest ${state.suggested[k]})</span>` : ""}`;
+        const input = document.createElement("input");
+        input.type = "number"; input.min = 0; input.max = 5;
+        input.value = state.scores[k] ?? "";
+        input.onchange = () => { state.scores[k] = Math.max(0, Math.min(5, Number(input.value || 0))); persist(); };
+        scoreGrid.appendChild(lab);
+        scoreGrid.appendChild(input);
+      });
+
+      const buy = document.getElementById("buyFood");
+      const paintBuy = () => App.renderRating(buy, state.buyFood, (v) => {
+        state.buyFood = v; persist(); paintBuy();
+        if (v === "no") App.upsertAction({ sourceId: `master:${sessionKey}:buyfood`, problem: "Would NOT buy food here", severity: "P0", location: "Owner walk", action: state.firstImpression || "Fix food trust issues", owner: state.inspector || "Owner", deadline: App.todayISO() });
+      }, "yesno");
+      paintBuy();
+      persist();
     }
 
-    const root = document.getElementById("sections");
-    SECTIONS.forEach((sec, idx) => {
-      const det = document.createElement("details");
-      det.className = "section";
-      if (idx === 0) det.open = true;
-      const ids = sec.items.map((_, i) => `${sec.id}_${i}`);
-      const summary = document.createElement("summary");
-      const count = () => App.countAnswered(state.items, ids);
-      summary.innerHTML = `<span>${sec.title}</span><span class="badge">${count()}/${ids.length}</span>`;
-      const body = document.createElement("div");
-      body.className = "body";
-      sec.items.forEach((text, i) => {
-        const id = `${sec.id}_${i}`;
-        const cur = state.items[id] || { value: "", note: "" };
-        body.appendChild(App.createCheckItem({
-          id, text, mode: "status",
-          value: cur.value, note: cur.note,
-          getValue: () => (state.items[id] || {}).value,
-          onUpdate: ({ value, note }) => {
-            const prev = state.items[id] || {};
-            state.items[id] = { value, note };
-            persist();
-            const badge = summary.querySelector(".badge");
-            badge.textContent = `${count()}/${ids.length}`;
-            badge.classList.toggle("done", count() === ids.length);
-            if (value && value !== prev.value) maybeAction(text, value, note);
-          },
-        }));
+    document.getElementById("btnAuto").onclick = () => {
+      state.suggested = state.suggested || {};
+      SCORE_KEYS.forEach(([k]) => {
+        // gather from related sections
+        let vals = [];
+        SECTIONS.forEach(sec => {
+          const mapped = SECTION_TO_SCORE[sec.id];
+          if (mapped === k || (k === "stock" && sec.id === "storage") || (k === "building" && sec.id === "ops") || (k === "waste" && sec.id === "ops") || (k === "checkout" && sec.id === "cx") || (k === "inventory" && sec.id === "storage")) {
+            sec.items.forEach((_, i) => {
+              const v = state.items[`${sec.id}_${i}`];
+              if (v && v.value) vals.push(v.value);
+            });
+          }
+        });
+        const sug = App.suggestScoreFromValues(vals, 5);
+        if (sug != null) {
+          state.suggested[k] = sug;
+          state.scores[k] = sug;
+        }
       });
-      det.appendChild(summary);
-      det.appendChild(body);
-      root.appendChild(det);
-    });
+      build();
+      App.toast("Scores suggested");
+    };
 
-    const scoreGrid = document.getElementById("scoreGrid");
-    SCORE_KEYS.forEach(([k, label]) => {
-      const lab = document.createElement("div");
-      lab.textContent = label;
-      const input = document.createElement("input");
-      input.type = "number"; input.min = 0; input.max = 5;
-      input.value = state.scores[k] ?? "";
-      input.onchange = () => { state.scores[k] = Math.max(0, Math.min(5, Number(input.value || 0))); persist(); };
-      scoreGrid.appendChild(lab);
-      scoreGrid.appendChild(input);
-    });
+    document.getElementById("btnNew").onclick = () => {
+      if (!App.requirePin("Create new master session")) return;
+      App.exportRecord("Master", state);
+      state.archived = true;
+      const db = App.loadDB();
+      db.master[sessionKey] = state;
+      const base = App.todayISO();
+      let n = 1;
+      while (db.master[base + "_" + n]) n++;
+      sessionKey = base + "_" + n;
+      db.master[sessionKey] = blank(sessionKey);
+      App.saveDB(db);
+      build();
+      App.toast("New session started (previous archived)");
+    };
 
-    const buy = document.getElementById("buyFood");
-    const paintBuy = () => App.renderRating(buy, state.buyFood, (v) => { state.buyFood = v; persist(); paintBuy(); }, "yesno");
-    paintBuy();
+    document.getElementById("sessionSelect").onchange = () => {
+      sessionKey = document.getElementById("sessionSelect").value;
+      build();
+    };
 
-    document.getElementById("inspector").value = state.inspector || "";
-    document.getElementById("firstImpression").value = state.firstImpression || "";
-    document.getElementById("twelveMonths").value = state.twelveMonths || "";
-    document.getElementById("biggest5").value = state.biggest5 || "";
     ["inspector","firstImpression","twelveMonths","biggest5"].forEach(id => {
       document.getElementById(id).oninput = persist;
     });
-
-    document.getElementById("btnNew").onclick = () => {
-      if (!confirm("Reset today's master draft on this tablet?")) return;
-      state = blankState();
-      const db = App.loadDB();
-      db.master[date] = state;
-      App.saveDB(db);
-      location.reload();
-    };
-
-    persist();
-    document.getElementById("btnSave").onclick = () => { persist(); App.toast("Master audit saved"); };
+    document.getElementById("btnSave").onclick = () => { persist(); App.toast("Master saved"); };
     document.getElementById("btnExport").onclick = () => App.exportRecord("Master", state);
+
+    sessionKey = currentKey();
+    build();
   </script>
 </body>
 </html>

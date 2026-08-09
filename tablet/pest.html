@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#0b3d2e" />
-  <title>Pest Log · Tablet</title>
+  <title>Pest Log</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="stylesheet" href="./app.css" />
 </head>
@@ -12,7 +12,7 @@
   <header class="app-header">
     <div>
       <h1>Pest log</h1>
-      <div class="sub"><span data-store-name>Store</span> · Sightings & entry points</div>
+      <div class="sub"><span data-store-name>Store</span></div>
     </div>
     <div class="save-pill saved">Live</div>
   </header>
@@ -20,29 +20,32 @@
     <div class="tabs" id="tabs">
       <button type="button" class="active" data-tab="sight">Sightings</button>
       <button type="button" data-tab="entry">Entry points</button>
+      <button type="button" data-tab="stations">Stations</button>
     </div>
-
     <section id="panel-sight">
       <div class="card">
         <h2>Add sighting</h2>
-        <label class="field">What seen
+        <p class="hint">SOP: isolate area · gloves · bag waste · don’t dry-sweep droppings · cover nearby food · log + Action</p>
+        <label class="field">What
           <select id="what">
             <option>Mouse (live)</option><option>Mouse (dead)</option><option>Droppings</option>
             <option>Gnaw / chewed pack</option><option>Cockroach</option><option>Ants</option>
-            <option>Flies</option><option>Moths/beetles</option><option>Other insect</option>
+            <option>Flies</option><option>Moths/beetles (SPI)</option><option>Other insect</option>
           </select>
         </label>
-        <label class="field">Location<input id="loc" type="text" placeholder="e.g. Behind food rack 2" /></label>
+        <label class="field">Location<input id="loc" type="text" placeholder="Required — e.g. Behind food rack 2" /></label>
         <label class="field">Seen by<input id="seenBy" type="text" /></label>
         <label class="field">Action taken<textarea id="act"></textarea></label>
-        <button class="btn btn-primary" id="btnSight" type="button" style="width:100%">Save sighting + create P0 action</button>
+        <input id="photo" type="file" accept="image/*" capture="environment" class="photo-input" />
+        <button class="btn btn-secondary" id="btnPhoto" type="button" style="width:100%;margin-bottom:8px">Add photo</button>
+        <div class="photo-thumbs" id="thumbs"></div>
+        <button class="btn btn-primary" id="btnSight" type="button" style="width:100%;margin-top:8px">Save sighting + P0</button>
       </div>
       <div id="sightList"></div>
     </section>
-
     <section id="panel-entry" class="hidden">
       <div class="card">
-        <h2>Add entry point</h2>
+        <h2>Entry point</h2>
         <label class="field">Location<input id="eloc" type="text" /></label>
         <label class="field">Type
           <select id="etype">
@@ -50,92 +53,214 @@
             <option>Drain</option><option>Roof/ceiling</option><option>Shutter</option><option>Other</option>
           </select>
         </label>
-        <label class="field">Approx size<input id="esize" type="text" placeholder="e.g. 2cm gap" /></label>
+        <label class="field">Size<input id="esize" type="text" /></label>
+        <label class="field">Risk
+          <select id="erisk"><option>High</option><option>Med</option><option>Low</option></select>
+        </label>
         <label class="field">Temporary action<textarea id="etemp"></textarea></label>
-        <label class="field">Permanent repair needed<textarea id="eperm"></textarea></label>
+        <label class="field">Permanent repair<textarea id="eperm"></textarea></label>
         <button class="btn btn-primary" id="btnEntry" type="button" style="width:100%">Save entry point</button>
       </div>
       <div id="entryList"></div>
     </section>
+    <section id="panel-stations" class="hidden">
+      <div class="card">
+        <h2>Monitor / bait stations</h2>
+        <label class="field">Station ID<input id="sid" type="text" placeholder="S-01" /></label>
+        <label class="field">Location<input id="sloc" type="text" /></label>
+        <label class="field">Status
+          <select id="sstatus"><option>OK</option><option>Activity</option><option>Needs service</option><option>Missing</option></select>
+        </label>
+        <button class="btn btn-primary" id="btnStation" type="button" style="width:100%">Save station check</button>
+      </div>
+      <div id="stationList"></div>
+    </section>
   </main>
-  <nav class="bottom-bar">
-    <a class="btn btn-ghost" href="./index.html">Home</a>
-    <button class="btn btn-secondary" id="btnExport" type="button">Export</button>
-    <a class="btn btn-primary" href="./actions.html">Actions</a>
-  </nav>
   <script src="./app.js"></script>
   <script>
     const App = StoreApp;
     App.wireSettingsBasics();
-
-    function render() {
-      const db = App.loadDB();
-      const sight = (db.pest || []).filter(x => x.kind === "sighting");
-      const entry = (db.pest || []).filter(x => x.kind === "entry");
-      const sList = document.getElementById("sightList");
-      sList.innerHTML = sight.map(s => `<div class="card"><strong>${s.what}</strong><p class="hint">${s.date} · ${s.location} · ${s.seenBy || ""}</p><p>${s.action || ""}</p></div>`).join("") || `<div class="card"><p class="hint">No sightings yet.</p></div>`;
-      const eList = document.getElementById("entryList");
-      eList.innerHTML = entry.map(s => `<div class="card"><strong>${s.type}</strong> @ ${s.location}<p class="hint">Size: ${s.size || "—"}</p><p>Temp: ${s.temp || ""}</p><p>Permanent: ${s.perm || ""}</p></div>`).join("") || `<div class="card"><p class="hint">No entry points logged.</p></div>`;
-    }
+    App.renderBottomNav("pest");
+    let photoIds = [];
 
     document.getElementById("tabs").onclick = (e) => {
       const b = e.target.closest("button[data-tab]");
       if (!b) return;
       document.querySelectorAll("#tabs button").forEach(x => x.classList.remove("active"));
       b.classList.add("active");
-      document.getElementById("panel-sight").classList.toggle("hidden", b.dataset.tab !== "sight");
-      document.getElementById("panel-entry").classList.toggle("hidden", b.dataset.tab !== "entry");
+      ["sight","entry","stations"].forEach(t => document.getElementById("panel-" + t).classList.toggle("hidden", t !== b.dataset.tab));
     };
 
-    document.getElementById("btnSight").onclick = () => {
+    document.getElementById("btnPhoto").onclick = () => document.getElementById("photo").click();
+    document.getElementById("photo").onchange = async () => {
+      const file = document.getElementById("photo").files[0];
+      if (!file) return;
+      const dataUrl = await App.compressImageFile(file);
+      const id = await App.savePhotoBlob(dataUrl);
+      if (id) { photoIds.push(id); renderThumbs(); App.toast("Photo attached"); }
+    };
+    async function renderThumbs() {
+      const t = document.getElementById("thumbs");
+      t.innerHTML = "";
+      for (const id of photoIds) {
+        const src = await App.getPhoto(id);
+        if (!src) continue;
+        const img = document.createElement("img");
+        img.src = src; img.alt = "pest";
+        t.appendChild(img);
+      }
+    }
+
+    function render() {
       const db = App.loadDB();
-      if (!db.pest) db.pest = [];
+      const sight = (db.pest || []).filter(x => x.kind === "sighting");
+      const entry = (db.pest || []).filter(x => x.kind === "entry");
+      const sList = document.getElementById("sightList");
+      sList.innerHTML = "";
+      if (!sight.length) sList.innerHTML = `<div class="card"><p class="hint">No sightings yet.</p></div>`;
+      sight.forEach(s => {
+        const card = document.createElement("div");
+        card.className = "card";
+        const h = document.createElement("strong"); h.textContent = s.what;
+        const p = document.createElement("p"); p.className = "hint"; p.textContent = `${s.date} · ${s.location} · ${s.seenBy || ""}`;
+        const a = document.createElement("p"); a.textContent = s.action || "";
+        card.appendChild(h); card.appendChild(p); card.appendChild(a);
+        sList.appendChild(card);
+      });
+      const eList = document.getElementById("entryList");
+      eList.innerHTML = "";
+      if (!entry.length) eList.innerHTML = `<div class="card"><p class="hint">No entry points logged.</p></div>`;
+      entry.forEach(s => {
+        const card = document.createElement("div");
+        card.className = "card";
+        const overdue = s.date && s.date < App.daysAgoISO(-7) === false && s.risk === "High" && s.status !== "sealed";
+        // mark high risk older than 7 days
+        const ageBad = s.risk === "High" && s.status !== "sealed" && s.date && s.date <= App.daysAgoISO(7);
+        const h = document.createElement("strong"); h.textContent = `${s.type} @ ${s.location}`;
+        const p = document.createElement("p"); p.className = "hint"; p.textContent = `Size: ${s.size || "—"} · Risk: ${s.risk || "—"} · ${s.status || "open"}${ageBad ? " · >7 DAYS" : ""}`;
+        const t = document.createElement("p"); t.textContent = `Temp: ${s.temp || ""}`;
+        const perm = document.createElement("p"); perm.textContent = `Permanent: ${s.perm || ""}`;
+        const btn = document.createElement("button");
+        btn.className = "btn btn-secondary btn-small";
+        btn.textContent = "Mark sealed";
+        btn.onclick = () => {
+          const db2 = App.loadDB();
+          const item = db2.pest.find(x => x.id === s.id);
+          if (item) item.status = "sealed";
+          App.saveDB(db2);
+          render();
+        };
+        card.appendChild(h); card.appendChild(p); card.appendChild(t); card.appendChild(perm); card.appendChild(btn);
+        eList.appendChild(card);
+        if (ageBad) {
+          App.upsertAction({
+            sourceId: "entry-age:" + s.id,
+            problem: "High-risk pest entry open >7 days: " + s.type,
+            severity: "P1",
+            location: s.location,
+            action: s.perm || "Complete permanent seal",
+            owner: "Manager",
+            deadline: App.todayISO(),
+          });
+        }
+      });
+      const st = document.getElementById("stationList");
+      st.innerHTML = "";
+      (db.stations || []).forEach(s => {
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = "";
+        const strong = document.createElement("strong"); strong.textContent = s.id + " — " + s.location;
+        const p = document.createElement("p"); p.className = "hint"; p.textContent = `${s.date} · ${s.status}`;
+        card.appendChild(strong); card.appendChild(p);
+        st.appendChild(card);
+      });
+      if (!(db.stations || []).length) st.innerHTML = `<div class="card"><p class="hint">No station checks yet. Number bait/monitor points S-01, S-02…</p></div>`;
+    }
+
+    document.getElementById("btnSight").onclick = () => {
+      const loc = document.getElementById("loc").value.trim();
+      if (!loc) { App.toast("Location required"); return; }
+      const what = document.getElementById("what").value;
       const row = {
         id: App.uid(), kind: "sighting", date: App.todayISO(),
-        what: document.getElementById("what").value,
-        location: document.getElementById("loc").value.trim(),
-        seenBy: document.getElementById("seenBy").value.trim(),
-        action: document.getElementById("act").value.trim(),
+        what, location: loc, seenBy: document.getElementById("seenBy").value.trim(),
+        action: document.getElementById("act").value.trim(), photoIds: photoIds.slice(),
+        sourceId: "pest:" + App.uid(),
       };
+      const db = App.loadDB();
       db.pest.unshift(row);
       App.saveDB(db);
-      App.addAction({
-        problem: "Pest sighting: " + row.what,
-        severity: "P0",
-        location: row.location,
+      const sev = what.includes("SPI") || what.includes("Moth") ? "P0" : "P0";
+      App.upsertAction({
+        sourceId: row.sourceId,
+        problem: "Pest sighting: " + what,
+        severity: sev,
+        location: loc,
         action: row.action || "Investigate, isolate food if needed, inform pest control",
         owner: row.seenBy || "Manager",
         deadline: App.todayISO(),
+        photoIds: row.photoIds,
       });
-      App.toast("Sighting + P0 action saved");
+      photoIds = [];
+      renderThumbs();
+      document.getElementById("loc").value = "";
+      App.toast("Sighting + P0 saved");
       render();
     };
 
     document.getElementById("btnEntry").onclick = () => {
-      const db = App.loadDB();
-      if (!db.pest) db.pest = [];
-      db.pest.unshift({
-        id: App.uid(), kind: "entry", date: App.todayISO(),
-        location: document.getElementById("eloc").value.trim(),
-        type: document.getElementById("etype").value,
+      const loc = document.getElementById("eloc").value.trim();
+      if (!loc) { App.toast("Location required"); return; }
+      const row = {
+        id: App.uid(), kind: "entry", date: App.todayISO(), status: "open",
+        location: loc, type: document.getElementById("etype").value,
         size: document.getElementById("esize").value.trim(),
+        risk: document.getElementById("erisk").value,
         temp: document.getElementById("etemp").value.trim(),
         perm: document.getElementById("eperm").value.trim(),
-      });
+      };
+      const db = App.loadDB();
+      db.pest.unshift(row);
       App.saveDB(db);
-      App.addAction({
-        problem: "Pest entry point: " + document.getElementById("etype").value,
-        severity: "P1",
-        location: document.getElementById("eloc").value.trim(),
-        action: document.getElementById("etemp").value.trim() || "Temporary seal + schedule permanent repair",
+      App.upsertAction({
+        sourceId: "entry:" + row.id,
+        problem: "Pest entry point: " + row.type,
+        severity: row.risk === "High" ? "P1" : "P2",
+        location: loc,
+        action: row.temp || "Temporary seal + schedule permanent repair",
         owner: "Manager",
         deadline: App.todayISO(),
       });
-      App.toast("Entry point logged");
+      App.toast("Entry logged");
       render();
     };
 
-    document.getElementById("btnExport").onclick = () => App.exportRecord("Pest", App.loadDB().pest || []);
+    document.getElementById("btnStation").onclick = () => {
+      const id = document.getElementById("sid").value.trim();
+      if (!id) { App.toast("Station ID required"); return; }
+      const db = App.loadDB();
+      db.stations = db.stations || [];
+      db.stations.unshift({
+        id, location: document.getElementById("sloc").value.trim(),
+        status: document.getElementById("sstatus").value, date: App.todayISO(),
+      });
+      App.saveDB(db);
+      if (document.getElementById("sstatus").value !== "OK") {
+        App.upsertAction({
+          sourceId: "station:" + id + ":" + App.todayISO(),
+          problem: "Pest station " + id + ": " + document.getElementById("sstatus").value,
+          severity: "P1",
+          location: document.getElementById("sloc").value.trim(),
+          action: "Service station / call contractor",
+          owner: "Manager",
+          deadline: App.todayISO(),
+        });
+      }
+      App.toast("Station saved");
+      render();
+    };
+
     render();
   </script>
 </body>

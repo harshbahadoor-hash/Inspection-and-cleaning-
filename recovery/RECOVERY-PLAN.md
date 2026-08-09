@@ -21,17 +21,26 @@ This is a **major recovery**, not a weekend tidy-up.
 
 ## Phase overview
 
-| Phase | Focus | Goal |
-|-------|-------|------|
-| **0** | Prepare | Tools, zones, team rules, photos |
-| **1** | Safety & access | Walkable, exits clear, hazards isolated |
-| **2** | Food & pest emergency | Unsafe food out; pest professional engaged |
-| **3** | Stock purge | Dead/rotten/obsolete stock decided |
-| **4** | Deep clean | Floors, under/behind shelves, dust, odours |
-| **5** | Organise & label | Locations, FEFO, receiving, carton control |
-| **6** | Staff system | Daily discipline + knowledge |
-| **7** | Merchandising | Pooja + retail presentation |
-| **8** | Hold the line | Weekly + daily forever |
+| Phase | Focus | Goal | Realistic timing |
+|-------|-------|------|------------------|
+| **0** | Prepare | Tools, zones, team rules, photos | Days 0–2 |
+| **1** | Safety & access | Walkable, exits clear, hazards isolated | Week 1 |
+| **2** | Food & pest emergency | Unsafe food out; pest professional engaged | Week 1 |
+| **3** | Stock purge | Dead/rotten/obsolete stock decided | Weeks 1–3 |
+| **4** | Deep clean | Floors, under/behind shelves, dust, odours | Weeks 2–4 (**after** treat/seal) |
+| **5** | Organise & label | Locations, FEFO, receiving, carton control | Weeks 3–5 |
+| **6** | Staff system | Daily discipline + knowledge | Day 1 → ongoing |
+| **7** | Merchandising | Pooja + retail presentation | Weeks 4–6 |
+| **8** | Hold the line | Weekly + daily forever | Ongoing |
+
+### Interim score gates (do not wait only for 61/75)
+| Gate | Target |
+|------|--------|
+| End of week 1 | Walkable main aisles · exits clear · unsafe food off sale · score trending ≥ 35 |
+| End of week 2 | ≥ 46/75 · entry points sealed or scheduled · daily checklist in use |
+| End of week 4–8 | ≥ 61/75 · “Would I buy food here?” = Yes |
+
+**Important pest/clean order:** Pull unsafe food → quarantine/dispose → temporary seals → professional treatment → **then** deep-clean under shelves (cleaning too early spreads contamination).
 
 ---
 

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#0b3d2e" />
-  <title>Action Register · Tablet</title>
+  <title>Action Register</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="stylesheet" href="./app.css" />
 </head>
@@ -16,25 +16,24 @@
     </div>
     <div class="save-pill saved">Live</div>
   </header>
-
   <main class="wrap">
     <div class="card">
       <div class="tabs" id="filterTabs">
         <button type="button" class="active" data-filter="open">Open</button>
+        <button type="button" data-filter="overdue">Overdue</button>
         <button type="button" data-filter="p0p1">P0/P1</button>
         <button type="button" data-filter="done">Done</button>
         <button type="button" data-filter="all">All</button>
       </div>
       <div class="stat-row">
         <div class="stat"><div class="n" id="nOpen">0</div><div class="l">Open</div></div>
+        <div class="stat"><div class="n" id="nOver">0</div><div class="l">Overdue</div></div>
         <div class="stat"><div class="n" id="nP0">0</div><div class="l">P0/P1</div></div>
-        <div class="stat"><div class="n" id="nDone">0</div><div class="l">Done</div></div>
       </div>
     </div>
-
     <div class="card">
       <h2>Add action</h2>
-      <label class="field">Problem<input id="problem" type="text" placeholder="e.g. Mouse droppings behind food rack" /></label>
+      <label class="field">Problem<input id="problem" type="text" /></label>
       <label class="field">Severity
         <select id="severity">
           <option value="P0">P0 Immediate</option>
@@ -45,25 +44,18 @@
         </select>
       </label>
       <label class="field">Location<input id="location" type="text" /></label>
-      <label class="field">Action<textarea id="action" placeholder="What must be done"></textarea></label>
+      <label class="field">Action<textarea id="action"></textarea></label>
       <label class="field">Owner<input id="owner" type="text" /></label>
       <label class="field">Deadline<input id="deadline" type="date" /></label>
-      <button class="btn btn-primary" id="btnAdd" type="button" style="width:100%">Add to register</button>
+      <button class="btn btn-primary" id="btnAdd" type="button" style="width:100%">Add</button>
     </div>
-
     <div id="list"></div>
   </main>
-
-  <nav class="bottom-bar">
-    <a class="btn btn-ghost" href="./index.html">Home</a>
-    <button class="btn btn-secondary" id="btnExport" type="button">Export</button>
-    <a class="btn btn-primary" href="./daily.html">Daily</a>
-  </nav>
-
   <script src="./app.js"></script>
   <script>
     const App = StoreApp;
     App.wireSettingsBasics();
+    App.renderBottomNav("actions");
     document.getElementById("deadline").value = App.todayISO();
     let filter = "open";
 
@@ -71,8 +63,8 @@
       const db = App.loadDB();
       const open = db.actions.filter(a => a.status !== "done");
       document.getElementById("nOpen").textContent = open.length;
+      document.getElementById("nOver").textContent = open.filter(a => a.deadline && a.deadline < App.todayISO()).length;
       document.getElementById("nP0").textContent = open.filter(a => a.severity === "P0" || a.severity === "P1").length;
-      document.getElementById("nDone").textContent = db.actions.filter(a => a.status === "done").length;
     }
 
     function render() {
@@ -81,6 +73,7 @@
       if (filter === "open") rows = rows.filter(a => a.status !== "done");
       if (filter === "done") rows = rows.filter(a => a.status === "done");
       if (filter === "p0p1") rows = rows.filter(a => a.status !== "done" && (a.severity === "P0" || a.severity === "P1"));
+      if (filter === "overdue") rows = rows.filter(a => a.status !== "done" && a.deadline && a.deadline < App.todayISO());
       const list = document.getElementById("list");
       list.innerHTML = "";
       if (!rows.length) {
@@ -89,32 +82,55 @@
         return;
       }
       rows.forEach((a) => {
+        const overdue = a.status !== "done" && a.deadline && a.deadline < App.todayISO();
         const card = document.createElement("div");
         card.className = "card";
-        card.innerHTML = `
-          <div style="display:flex;justify-content:space-between;gap:8px;align-items:center">
-            <strong>${a.problem || "(No problem text)"}</strong>
-            <span class="sev ${a.severity}">${a.severity}</span>
-          </div>
-          <p class="hint" style="margin:8px 0">${a.location || ""} · Owner: ${a.owner || "—"} · Due: ${a.deadline || "—"}</p>
-          <p style="margin:0 0 10px">${a.action || ""}</p>
-        `;
+        const title = document.createElement("div");
+        title.style.cssText = "display:flex;justify-content:space-between;gap:8px;align-items:center";
+        const strong = document.createElement("strong");
+        strong.textContent = a.problem || "(No problem text)";
+        const sev = document.createElement("span");
+        sev.className = "sev " + a.severity;
+        sev.textContent = a.severity + (overdue ? " OVERDUE" : "");
+        title.appendChild(strong);
+        title.appendChild(sev);
+        const meta = document.createElement("p");
+        meta.className = "hint";
+        meta.style.margin = "8px 0";
+        meta.textContent = `${a.location || ""} · Owner: ${a.owner || "—"} · Due: ${a.deadline || "—"} · Found: ${a.dateFound || ""}`;
+        const act = document.createElement("p");
+        act.style.margin = "0 0 10px";
+        act.textContent = a.action || "";
+        if (a.completedAt) {
+          const done = document.createElement("p");
+          done.className = "hint";
+          done.textContent = "Completed: " + a.completedAt + (a.completedBy ? " by " + a.completedBy : "");
+          card.appendChild(title); card.appendChild(meta); card.appendChild(act); card.appendChild(done);
+        } else {
+          card.appendChild(title); card.appendChild(meta); card.appendChild(act);
+        }
         const row = document.createElement("div");
-        row.className = "grid cols-2";
+        row.className = "btn-row";
         if (a.status !== "done") {
-          const done = document.createElement("button");
-          done.className = "btn btn-primary";
-          done.type = "button";
-          done.textContent = "Mark done";
-          done.onclick = () => {
+          const doneBtn = document.createElement("button");
+          doneBtn.className = "btn btn-primary";
+          doneBtn.type = "button";
+          doneBtn.textContent = "Mark done";
+          doneBtn.onclick = () => {
+            const note = prompt("Verification note (what you checked):", "Verified on floor");
             const db2 = App.loadDB();
             const item = db2.actions.find(x => x.id === a.id);
-            if (item) item.status = "done";
+            if (item) {
+              item.status = "done";
+              item.completedAt = App.todayISO() + "T" + App.nowTime();
+              item.completedBy = note || "Manager";
+              item.action = (item.action || "") + (note ? " | Verified: " + note : "");
+            }
             App.saveDB(db2);
             App.toast("Marked done");
             render();
           };
-          row.appendChild(done);
+          row.appendChild(doneBtn);
         } else {
           const reopen = document.createElement("button");
           reopen.className = "btn btn-secondary";
@@ -123,7 +139,7 @@
           reopen.onclick = () => {
             const db2 = App.loadDB();
             const item = db2.actions.find(x => x.id === a.id);
-            if (item) item.status = "open";
+            if (item) { item.status = "open"; item.completedAt = ""; }
             App.saveDB(db2);
             render();
           };
@@ -134,6 +150,7 @@
         del.type = "button";
         del.textContent = "Delete";
         del.onclick = () => {
+          if (!App.requirePin("Delete action")) return;
           if (!confirm("Delete this action?")) return;
           const db2 = App.loadDB();
           db2.actions = db2.actions.filter(x => x.id !== a.id);
@@ -159,13 +176,14 @@
     document.getElementById("btnAdd").onclick = () => {
       const problem = document.getElementById("problem").value.trim();
       if (!problem) { App.toast("Enter problem"); return; }
-      App.addAction({
+      App.upsertAction({
         problem,
         severity: document.getElementById("severity").value,
         location: document.getElementById("location").value.trim(),
         action: document.getElementById("action").value.trim(),
         owner: document.getElementById("owner").value.trim(),
         deadline: document.getElementById("deadline").value,
+        sourceId: "manual:" + App.uid(),
       });
       document.getElementById("problem").value = "";
       document.getElementById("action").value = "";
@@ -173,8 +191,6 @@
       App.toast("Action added");
       render();
     };
-
-    document.getElementById("btnExport").onclick = () => App.exportRecord("Actions", App.loadDB().actions);
     render();
   </script>
 </body>

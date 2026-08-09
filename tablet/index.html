@@ -5,105 +5,163 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#0b3d2e" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <title>Store Inspection Tablet</title>
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <title>Store Inspection · Command Center</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./icon.svg" />
   <link rel="stylesheet" href="./app.css" />
 </head>
 <body>
+  <div class="offline-banner" id="offlineBanner">Offline — drafts still save on this tablet</div>
   <header class="app-header">
     <div>
       <h1 data-store-name>Store Inspection</h1>
-      <div class="sub">Tablet app · Offline drafts · Walk & tap</div>
+      <div class="sub">Command center · KPIs · Walk & tap</div>
     </div>
     <div class="save-pill saved" id="statusPill">Ready</div>
   </header>
 
   <main class="wrap">
-    <div class="stat-row">
-      <div class="stat"><div class="n" id="statOpenActions">0</div><div class="l">Open actions</div></div>
-      <div class="stat"><div class="n" id="statDaily">—</div><div class="l">Today daily</div></div>
-      <div class="stat"><div class="n" id="statScore">—</div><div class="l">Last master</div></div>
+    <div class="priority-banner hidden" id="priorityBanner"></div>
+
+    <div class="kpi-grid" id="kpiGrid"></div>
+
+    <div class="card">
+      <h2>Trends (14 days)</h2>
+      <p class="hint">Daily completion % — target ≥80%</p>
+      <div class="chart-box" id="chartDaily"></div>
+      <p class="hint" style="margin-top:12px">Pest sightings / day</p>
+      <div class="chart-box" id="chartPest"></div>
+    </div>
+
+    <div class="card">
+      <h2>Open actions by severity</h2>
+      <div class="chart-box" id="chartActions" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"></div>
     </div>
 
     <div class="card">
       <h2>Start inspection</h2>
-      <p class="hint">Use Daily every day. Weekly every week. Master for recovery / monthly scoring.</p>
       <div class="grid cols-2">
-        <a class="home-tile accent" href="./daily.html"><strong>Daily checklist</strong><span>Opening · Midday · Closing · Food spot-check</span></a>
-        <a class="home-tile accent" href="./weekly.html"><strong>Weekly inspection</strong><span>Safety, pests, food, staff, score /35</span></a>
-        <a class="home-tile warn" href="./master.html"><strong>Master full audit</strong><span>50-section recovery audit · score /75</span></a>
-        <a class="home-tile danger" href="./actions.html"><strong>Action register</strong><span>P0–P4 problems with owners & deadlines</span></a>
+        <a class="home-tile accent" href="./daily.html"><strong>Daily</strong><span>Opening · Midday · Closing · Food ×5</span></a>
+        <a class="home-tile accent" href="./weekly.html"><strong>Weekly</strong><span>Full walk · auto-score · /35</span></a>
+        <a class="home-tile warn" href="./master.html"><strong>Master audit</strong><span>Recovery score /75</span></a>
+        <a class="home-tile danger" href="./actions.html"><strong>Actions</strong><span>P0–P4 with overdue filter</span></a>
+        <a class="home-tile" href="./pest.html"><strong>Pest log</strong><span>Sightings · entry points · photos</span></a>
+        <a class="home-tile" href="./analytics.html"><strong>Analytics</strong><span>Charts · streaks · burn-down</span></a>
       </div>
     </div>
 
     <div class="card">
-      <h2>Quick tools</h2>
-      <div class="grid cols-2">
-        <a class="home-tile" href="./pest.html"><strong>Pest log</strong><span>Sightings + entry points</span></a>
-        <a class="home-tile" href="./deadstock.html"><strong>Dead stock</strong><span>KEEP / CLEARANCE / DISPOSE</span></a>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>Store settings</h2>
-      <label class="field">Store name
-        <input id="storeName" type="text" placeholder="e.g. Shri Pooja Corner Store" />
-      </label>
-      <div class="grid cols-2">
+      <h2>Backup & settings</h2>
+      <label class="field">Store name<input id="storeName" type="text" placeholder="Shop name" /></label>
+      <label class="field">Staff list (comma separated)<input id="staffList" type="text" placeholder="Asha, Ravi, Manager" /></label>
+      <label class="field"><span style="display:flex;gap:8px;align-items:center"><input id="simpleMode" type="checkbox" style="width:auto;min-height:auto" /> Simple mode (OK / PROBLEM labels)</span></label>
+      <label class="field"><span style="display:flex;gap:8px;align-items:center"><input id="pinEnabled" type="checkbox" style="width:auto;min-height:auto" /> Require PIN for delete / reset</span></label>
+      <label class="field">Manager PIN<input id="managerPin" type="password" placeholder="4+ digits" /></label>
+      <div class="btn-row">
         <button class="btn btn-primary" id="btnSaveSettings" type="button">Save settings</button>
-        <button class="btn btn-secondary" id="btnExportAll" type="button">Export all data</button>
+        <button class="btn btn-secondary" id="btnSummary" type="button">WhatsApp summary</button>
       </div>
-      <p class="hint" style="margin-top:12px">Install: Browser menu → <strong>Add to Home Screen</strong> for full-screen offline use. Backup with Export every Sunday.</p>
-      <p class="hint">Plan: see <code>docs/02-TABLET-USAGE-PLAN.md</code> in the project.</p>
-    </div>
-
-    <div class="card">
-      <h2>How to use on this tablet</h2>
-      <ol>
-        <li>Charge tablet at checkout; carry it for walks.</li>
-        <li>Staff: complete Daily 3× (open / midday / close).</li>
-        <li>Manager: Weekly + clear Action register.</li>
-        <li>Owner: Master audit during recovery, then monthly.</li>
-        <li>Any Critical/Major → add Action with owner + deadline.</li>
-        <li>Do not reverse order: Safety → Food/Pest → Aisles → Dead stock → Clean → Organise.</li>
-      </ol>
+      <div class="btn-row" style="margin-top:8px">
+        <button class="btn btn-secondary" id="btnExportAll" type="button">Export JSON</button>
+        <label class="btn btn-ghost" style="display:flex;align-items:center;justify-content:center;margin:0">
+          Import JSON
+          <input id="importFile" type="file" accept="application/json,.json" hidden />
+        </label>
+      </div>
+      <p class="hint" style="margin-top:12px" id="backupHint"></p>
     </div>
   </main>
 
-  <nav class="bottom-bar">
-    <a class="btn btn-primary" href="./daily.html">Daily</a>
-    <a class="btn btn-secondary" href="./weekly.html">Weekly</a>
-    <a class="btn btn-secondary" href="./actions.html">Actions</a>
-  </nav>
-
   <script src="./app.js"></script>
+  <script src="./charts.js"></script>
   <script>
-    const { loadDB, saveDB, toast, exportRecord, wireSettingsBasics, todayISO } = StoreApp;
-    wireSettingsBasics();
+    const App = StoreApp;
+    App.wireSettingsBasics();
+    App.renderBottomNav("home");
+
+    function refreshOffline() {
+      document.getElementById("offlineBanner").classList.toggle("show", !navigator.onLine);
+    }
+    window.addEventListener("online", refreshOffline);
+    window.addEventListener("offline", refreshOffline);
+    refreshOffline();
 
     function refresh() {
-      const db = loadDB();
+      const db = App.loadDB();
+      const k = App.computeKpis(db);
       document.getElementById("storeName").value = db.settings.storeName || "";
-      document.getElementById("statOpenActions").textContent = db.actions.filter(a => a.status !== "done").length;
-      const daily = db.daily[todayISO()];
-      document.getElementById("statDaily").textContent = daily && daily.progress ? daily.progress + "%" : "—";
-      const masters = Object.values(db.master || {});
-      const last = masters.sort((a,b) => (b.date||"").localeCompare(a.date||""))[0];
-      document.getElementById("statScore").textContent = last && last.total != null ? last.total + "/75" : "—";
+      document.getElementById("staffList").value = (db.settings.staffList || []).join(", ");
+      document.getElementById("simpleMode").checked = !!db.settings.simpleMode;
+      document.getElementById("pinEnabled").checked = !!db.settings.pinEnabled;
+      document.getElementById("managerPin").value = db.settings.managerPin || "";
+      document.getElementById("backupHint").textContent = k.lastBackupISO
+        ? "Last backup/export: " + k.lastBackupISO + " · Export every Sunday"
+        : "No backup yet — tap WhatsApp summary or Export JSON today";
+
+      const grid = document.getElementById("kpiGrid");
+      const cells = [
+        { n: k.p0p1, l: "Open P0/P1", cls: k.p0p1 ? "alert" : "" },
+        { n: k.overdue, l: "Overdue actions", cls: k.overdue ? "alert" : "" },
+        { n: (k.dailyProgress || 0) + "%", l: "Today daily", cls: k.dailyProgress < 80 ? "warn" : "" },
+        { n: k.weeklyScore != null ? k.weeklyScore + "/35" : "—", l: "Last weekly", cls: "" },
+        { n: k.masterScore != null ? k.masterScore + "/75" : "—", l: "Last master", cls: "" },
+        { n: k.pest7, l: "Pest 7 days", cls: k.pest7 ? "warn" : "" },
+        { n: k.deadRs, l: "Dead stock Rs", cls: "" },
+        { n: k.writeRs, l: "Write-off Rs", cls: "" },
+        { n: k.dailyStreak, l: "Daily streak", cls: "" },
+      ];
+      grid.innerHTML = cells.map(c => `<div class="kpi ${c.cls}"><div class="n">${c.n}</div><div class="l">${c.l}</div></div>`).join("");
+
+      const banner = document.getElementById("priorityBanner");
+      if (k.p0p1 || k.overdue || !k.lastBackupISO) {
+        banner.classList.remove("hidden");
+        banner.innerHTML = `<strong>Do now:</strong> ${
+          [
+            k.overdue ? k.overdue + " overdue action(s)" : "",
+            k.p0p1 ? k.p0p1 + " open P0/P1" : "",
+            !k.lastBackupISO ? "create first backup" : "",
+            k.dailyProgress < 80 ? "finish today's daily" : "",
+          ].filter(Boolean).join(" · ")
+        } · <a href="./actions.html">Open Actions</a>`;
+      } else {
+        banner.classList.add("hidden");
+      }
+
+      StoreCharts.barChart(document.getElementById("chartDaily"), App.dailyCompletionSeries(db, 14), { max: 100, color: "#146048", height: 150 });
+      StoreCharts.barChart(document.getElementById("chartPest"), App.pestSeries(db, 14), { color: "#b45309", height: 140 });
+      const donutHost = document.getElementById("chartActions");
+      donutHost.innerHTML = "";
+      const hold = document.createElement("div");
+      donutHost.appendChild(hold);
+      StoreCharts.donutChart(hold, App.actionAging(db), { size: 150 });
     }
 
     document.getElementById("btnSaveSettings").onclick = () => {
-      const db = loadDB();
+      const db = App.loadDB();
       db.settings.storeName = document.getElementById("storeName").value.trim();
-      saveDB(db);
-      wireSettingsBasics();
-      toast("Settings saved");
+      db.settings.staffList = document.getElementById("staffList").value.split(",").map(s => s.trim()).filter(Boolean);
+      db.settings.simpleMode = document.getElementById("simpleMode").checked;
+      db.settings.pinEnabled = document.getElementById("pinEnabled").checked;
+      db.settings.managerPin = document.getElementById("managerPin").value;
+      App.saveDB(db);
+      App.wireSettingsBasics();
+      App.toast("Settings saved");
       refresh();
     };
-
-    document.getElementById("btnExportAll").onclick = () => {
-      exportRecord("ALL", loadDB());
+    document.getElementById("btnExportAll").onclick = () => App.exportRecord("ALL", App.loadDB());
+    document.getElementById("btnSummary").onclick = () => App.exportTextSummary();
+    document.getElementById("importFile").onchange = async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        App.importJSON(text);
+        refresh();
+        App.wireSettingsBasics();
+      } catch (err) {
+        App.toast("Import failed");
+      }
     };
 
     refresh();

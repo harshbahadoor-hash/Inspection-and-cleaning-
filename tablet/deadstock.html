@@ -4,126 +4,151 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#0b3d2e" />
-  <title>Dead Stock · Tablet</title>
+  <title>Dead Stock</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="stylesheet" href="./app.css" />
 </head>
 <body>
   <header class="app-header">
     <div>
-      <h1>Dead stock audit</h1>
-      <div class="sub"><span data-store-name>Store</span> · Purge decisions</div>
+      <h1>Dead stock</h1>
+      <div class="sub"><span data-store-name>Store</span> · Burn-down</div>
     </div>
     <div class="save-pill saved">Live</div>
   </header>
   <main class="wrap">
-    <div class="card">
-      <div class="stat-row">
-        <div class="stat"><div class="n" id="nItems">0</div><div class="l">Items</div></div>
-        <div class="stat"><div class="n" id="nCost">0</div><div class="l">Cost Rs</div></div>
-        <div class="stat"><div class="n" id="nWrite">0</div><div class="l">Write-off est.</div></div>
-      </div>
+    <div class="stat-row">
+      <div class="stat"><div class="n" id="nItems">0</div><div class="l">Items</div></div>
+      <div class="stat"><div class="n" id="nCost">0</div><div class="l">Cost Rs</div></div>
+      <div class="stat"><div class="n" id="nWrite">0</div><div class="l">Write-off est.</div></div>
     </div>
     <div class="card">
       <h2>Add item</h2>
-      <label class="field">Product / description<input id="product" type="text" /></label>
+      <p class="hint">If cost unknown: use last purchase, or shelf price × 0.5, or Rs 0 — don’t block decisions. Unsafe food cannot be CLEARANCE.</p>
+      <label class="field">Product<input id="product" type="text" /></label>
       <label class="field">Location<input id="location" type="text" /></label>
-      <label class="field">Qty<input id="qty" type="number" min="0" step="1" /></label>
-      <label class="field">Unit cost (Rs)<input id="cost" type="number" min="0" step="0.01" /></label>
-      <label class="field">Condition / age<input id="condition" type="text" placeholder="e.g. mould, 3 years no sale" /></label>
+      <label class="field">Qty<input id="qty" type="number" min="0" /></label>
+      <label class="field">Unit cost Rs<input id="cost" type="number" min="0" step="0.01" /></label>
+      <label class="field">Condition<input id="condition" type="text" placeholder="mould / pest / 3yrs no sale" /></label>
       <label class="field">Decision
         <select id="decision">
-          <option>KEEP</option>
-          <option>CLEARANCE</option>
-          <option>RETURN</option>
-          <option>QUARANTINE</option>
-          <option selected>DISPOSE</option>
+          <option>KEEP</option><option>CLEARANCE</option><option>RETURN</option>
+          <option>QUARANTINE</option><option selected>DISPOSE</option>
         </select>
       </label>
-      <p class="hint">Unsafe food (expired/pest/mould) must be QUARANTINE or DISPOSE — never CLEARANCE as food.</p>
+      <label class="field"><span style="display:flex;gap:8px;align-items:center"><input id="moved" type="checkbox" style="width:auto;min-height:auto" /> Moved from saleable area today</span></label>
+      <input id="photo" type="file" accept="image/*" capture="environment" class="photo-input" />
+      <button class="btn btn-secondary" id="btnPhoto" type="button" style="width:100%;margin-bottom:8px">Add photo</button>
+      <div class="photo-thumbs" id="thumbs"></div>
       <button class="btn btn-primary" id="btnAdd" type="button" style="width:100%">Add item</button>
     </div>
     <div id="list"></div>
   </main>
-  <nav class="bottom-bar">
-    <a class="btn btn-ghost" href="./index.html">Home</a>
-    <button class="btn btn-secondary" id="btnExport" type="button">Export</button>
-    <a class="btn btn-primary" href="./actions.html">Actions</a>
-  </nav>
   <script src="./app.js"></script>
   <script>
     const App = StoreApp;
     App.wireSettingsBasics();
+    App.renderBottomNav("more");
+    let photoIds = [];
+    document.getElementById("btnPhoto").onclick = () => document.getElementById("photo").click();
+    document.getElementById("photo").onchange = async () => {
+      const f = document.getElementById("photo").files[0];
+      if (!f) return;
+      const id = await App.savePhotoBlob(await App.compressImageFile(f));
+      if (id) { photoIds.push(id); const t=document.getElementById("thumbs"); const img=document.createElement("img"); img.src=await App.getPhoto(id); t.appendChild(img); }
+    };
 
-    function totals(rows) {
-      let cost = 0, write = 0;
-      rows.forEach(r => {
-        const t = (Number(r.qty)||0) * (Number(r.unitCost)||0);
-        cost += t;
-        if (r.decision === "DISPOSE" || r.decision === "QUARANTINE") write += t;
-      });
-      return { cost, write };
+    function unsafeCondition(cond, decision) {
+      const c = (cond || "").toLowerCase();
+      const flags = ["mould", "mold", "pest", "mouse", "chew", "expir", "rotten", "contaminat"];
+      return decision === "CLEARANCE" && flags.some(f => c.includes(f));
     }
 
     function render() {
       const db = App.loadDB();
       const rows = db.deadStock || [];
-      const t = totals(rows);
+      let cost = 0, write = 0;
+      rows.forEach(r => {
+        const t = (Number(r.qty)||0)*(Number(r.unitCost)||0);
+        cost += t;
+        if (r.decision === "DISPOSE" || r.decision === "QUARANTINE") write += t;
+      });
       document.getElementById("nItems").textContent = rows.length;
-      document.getElementById("nCost").textContent = Math.round(t.cost);
-      document.getElementById("nWrite").textContent = Math.round(t.write);
+      document.getElementById("nCost").textContent = Math.round(cost);
+      document.getElementById("nWrite").textContent = Math.round(write);
       const list = document.getElementById("list");
-      list.innerHTML = rows.map(r => `
-        <div class="card">
-          <strong>${r.product}</strong>
-          <p class="hint">${r.location || ""} · Qty ${r.qty} · Rs ${(Number(r.qty)||0)*(Number(r.unitCost)||0)}</p>
-          <p>${r.condition || ""}</p>
-          <p><strong>${r.decision}</strong></p>
-          <button class="btn btn-danger" data-del="${r.id}" type="button">Delete</button>
-        </div>`).join("") || `<div class="card"><p class="hint">No dead-stock items yet. Walk stockroom piles and add decisions.</p></div>`;
-      list.querySelectorAll("[data-del]").forEach(btn => {
-        btn.onclick = () => {
+      list.innerHTML = "";
+      if (!rows.length) {
+        list.innerHTML = `<div class="card"><p class="hint">No items yet. Tag piles during purge.</p></div>`;
+        return;
+      }
+      rows.forEach(r => {
+        const card = document.createElement("div");
+        card.className = "card";
+        const strong = document.createElement("strong"); strong.textContent = r.product;
+        const meta = document.createElement("p"); meta.className = "hint";
+        meta.textContent = `${r.location || ""} · Qty ${r.qty} · Rs ${Math.round((Number(r.qty)||0)*(Number(r.unitCost)||0))} · ${r.moved ? "MOVED" : "NOT MOVED"}`;
+        const cond = document.createElement("p"); cond.textContent = r.condition || "";
+        const dec = document.createElement("p"); dec.innerHTML = "<strong></strong>";
+        dec.querySelector("strong").textContent = r.decision;
+        const del = document.createElement("button");
+        del.className = "btn btn-danger btn-small";
+        del.textContent = "Delete";
+        del.onclick = () => {
+          if (!App.requirePin("Delete dead-stock line")) return;
           const db2 = App.loadDB();
-          db2.deadStock = (db2.deadStock || []).filter(x => x.id !== btn.dataset.del);
+          db2.deadStock = (db2.deadStock || []).filter(x => x.id !== r.id);
           App.saveDB(db2);
           render();
         };
+        card.appendChild(strong); card.appendChild(meta); card.appendChild(cond); card.appendChild(dec); card.appendChild(del);
+        list.appendChild(card);
       });
     }
 
     document.getElementById("btnAdd").onclick = () => {
       const product = document.getElementById("product").value.trim();
       if (!product) { App.toast("Enter product"); return; }
-      const db = App.loadDB();
-      if (!db.deadStock) db.deadStock = [];
-      const decision = document.getElementById("decision").value;
-      db.deadStock.unshift({
-        id: App.uid(),
-        date: App.todayISO(),
-        product,
+      let decision = document.getElementById("decision").value;
+      const condition = document.getElementById("condition").value.trim();
+      if (unsafeCondition(condition, decision)) {
+        App.toast("Unsafe food cannot be CLEARANCE — set to QUARANTINE/DISPOSE");
+        decision = "QUARANTINE";
+        document.getElementById("decision").value = "QUARANTINE";
+      }
+      const row = {
+        id: App.uid(), date: App.todayISO(), product,
         location: document.getElementById("location").value.trim(),
         qty: Number(document.getElementById("qty").value || 0),
         unitCost: Number(document.getElementById("cost").value || 0),
-        condition: document.getElementById("condition").value.trim(),
-        decision,
-      });
+        condition, decision,
+        moved: document.getElementById("moved").checked,
+        photoIds: photoIds.slice(),
+      };
+      const db = App.loadDB();
+      db.deadStock = db.deadStock || [];
+      db.deadStock.unshift(row);
       App.saveDB(db);
       if (decision === "DISPOSE" || decision === "QUARANTINE") {
-        App.addAction({
+        App.upsertAction({
+          sourceId: "dead:" + row.id,
           problem: "Dead stock: " + product,
           severity: "P1",
-          location: document.getElementById("location").value.trim() || "Stockroom",
-          action: decision + " — remove from saleable area",
+          location: row.location || "Stockroom",
+          action: decision + (row.moved ? " (moved)" : " — MOVE TODAY") + " · log disposal if food",
           owner: "Owner/Manager",
           deadline: App.todayISO(),
         });
       }
+      if ((decision === "DISPOSE" || decision === "QUARANTINE") && /food|rice|oil|flour|snack|spice|ghee/i.test(product + " " + condition)) {
+        // soft prompt via toast to use disposal log
+        App.toast("Added — also log in Food Disposal if food");
+      }
       document.getElementById("product").value = "";
-      App.toast("Item added");
+      photoIds = [];
+      document.getElementById("thumbs").innerHTML = "";
       render();
     };
-
-    document.getElementById("btnExport").onclick = () => App.exportRecord("DeadStock", App.loadDB().deadStock || []);
     render();
   </script>
 </body>

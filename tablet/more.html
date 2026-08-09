@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b3d2e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>More · Store Inspection</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./app.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div>
+      <h1>More tools</h1>
+      <div class="sub"><span data-store-name>Store</span></div>
+    </div>
+    <div class="save-pill saved">Ready</div>
+  </header>
+  <main class="wrap">
+    <div class="grid cols-2">
+      <a class="home-tile accent" href="./weekly.html"><strong>Weekly inspection</strong><span>Score /35 · staff knowledge</span></a>
+      <a class="home-tile warn" href="./master.html"><strong>Master audit</strong><span>Recovery /75</span></a>
+      <a class="home-tile" href="./deadstock.html"><strong>Dead stock</strong><span>KEEP / CLEARANCE / DISPOSE</span></a>
+      <a class="home-tile" href="./disposal.html"><strong>Food disposal log</strong><span>Write-offs with witness</span></a>
+      <a class="home-tile" href="./scorecard.html"><strong>Owner scorecard</strong><span>Monthly KPIs</span></a>
+      <a class="home-tile" href="./analytics.html"><strong>Analytics</strong><span>Charts & trends</span></a>
+      <a class="home-tile" href="./help.html"><strong>Help / SOPs</strong><span>How to use on tablet</span></a>
+      <a class="home-tile" href="./index.html"><strong>Settings / backup</strong><span>PIN · import · export</span></a>
+    </div>
+  </main>
+  <script src="./app.js"></script>
+  <script>
+    StoreApp.wireSettingsBasics();
+    StoreApp.renderBottomNav("more");
+  </script>
+</body>
+</html>

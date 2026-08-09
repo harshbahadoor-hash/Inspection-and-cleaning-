@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b3d2e" />
+  <title>Help · Store Inspection</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./app.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div>
+      <h1>Help & SOPs</h1>
+      <div class="sub">Tablet guide</div>
+    </div>
+    <div class="save-pill saved">Guide</div>
+  </header>
+  <main class="wrap">
+    <div class="card">
+      <h2>Who uses what</h2>
+      <ul>
+        <li><strong>Staff:</strong> Daily Opening / Midday / Closing + Food ×5</li>
+        <li><strong>Manager:</strong> Weekly + Actions (P0/P1 first) + Pest</li>
+        <li><strong>Owner:</strong> Master audit + Scorecard + write-offs</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>Work order (never reverse)</h2>
+      <p>Safety → Food/Pest → Aisles → Dead stock → Deep clean → Organise → Staff → Presentation</p>
+      <p class="hint">Pest: pull food → quarantine → seal → treat → then deep clean under shelves.</p>
+    </div>
+    <div class="card">
+      <h2>Critical rules</h2>
+      <ol>
+        <li>No boxes/bales in customer aisles</li>
+        <li>Mouse-damaged food → quarantine (never wipe & reshelf)</li>
+        <li>Empty cartons → carton bay only</li>
+        <li>Report pests same day</li>
+        <li>Export WhatsApp summary every Sunday</li>
+      </ol>
+    </div>
+    <div class="card">
+      <h2>New features in this upgrade</h2>
+      <ul>
+        <li>Auto Action upsert (no missed/duplicate P0s)</li>
+        <li>Food checks count toward daily %</li>
+        <li>Photos on issues / pest / dead stock</li>
+        <li>Analytics charts + owner scorecard</li>
+        <li>Food disposal log + dead-stock burn-down</li>
+        <li>PIN lock for delete/reset</li>
+        <li>Import / text summary backup</li>
+        <li>Auto-suggested weekly/master scores</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>Suggested future features</h2>
+      <ul>
+        <li>Cloud sync across owner phone + store tablet</li>
+        <li>French / Kreol language pack</li>
+        <li>Barcode scan for inventory accuracy</li>
+        <li>Push reminder for midday checklist</li>
+        <li>Heatmap of pest locations</li>
+        <li>Supplier returns tracker</li>
+      </ul>
+    </div>
+  </main>
+  <script src="./app.js"></script>
+  <script>StoreApp.renderBottomNav("more");</script>
+</body>
+</html>

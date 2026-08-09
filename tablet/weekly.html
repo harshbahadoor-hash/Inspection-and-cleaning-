@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#0b3d2e" />
-  <title>Weekly Inspection · Tablet</title>
+  <title>Weekly Inspection</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="stylesheet" href="./app.css" />
 </head>
@@ -14,237 +14,261 @@
       <h1>Weekly inspection</h1>
       <div class="sub"><span data-store-name>Store</span> · <span id="dateLabel"></span></div>
     </div>
-    <div class="save-pill" id="savePill">Unsaved</div>
+    <div class="save-pill">Unsaved</div>
   </header>
-
   <main class="wrap">
     <div class="card">
-      <label class="field">Inspector
-        <input id="inspector" type="text" />
-      </label>
+      <label class="field">Inspector<input id="inspector" type="text" /></label>
+      <label class="field">Date<input id="datePick" type="date" /></label>
       <div class="progress"><span id="progBar"></span></div>
       <div id="progText" class="hint">0%</div>
       <div class="stat-row">
         <div class="stat"><div class="n" id="scoreTotal">—</div><div class="l">Score /35</div></div>
-        <div class="stat"><div class="n" id="critCount">0</div><div class="l">Critical taps</div></div>
-        <div class="stat"><div class="n" id="openHint">—</div><div class="l">Band</div></div>
+        <div class="stat"><div class="n" id="band">—</div><div class="l">Band</div></div>
+        <div class="stat"><div class="n" id="critCount">0</div><div class="l">Critical</div></div>
       </div>
+      <button class="btn btn-secondary" id="btnAutoScore" type="button" style="width:100%">Auto-suggest scores from findings</button>
     </div>
-
     <div id="sections"></div>
-
     <div class="card">
       <h2>Category scores (0–5)</h2>
+      <p class="hint">Auto-suggest caps score if Critical/Major findings exist. Override only with reason.</p>
       <div class="score-grid" id="scoreGrid"></div>
-      <p class="hint">0–14 Critical · 15–21 Poor · 22–28 Needs improvement · 29–32 Good · 33–35 Excellent</p>
+      <label class="field">Override reason (if changing auto score)<input id="overrideReason" type="text" /></label>
     </div>
-
     <div class="card">
       <h2>Basket test</h2>
+      <p class="hint">Carry a basket end-to-end. Fail if you must turn sideways or step over boxes/bales.</p>
       <div id="basketTest"></div>
-      <label class="field">If NO — action
-        <textarea id="basketAction"></textarea>
-      </label>
+      <label class="field">If NO — action<textarea id="basketAction"></textarea></label>
     </div>
-
     <div class="card">
       <h2>Would I buy food here?</h2>
       <div id="buyFood"></div>
-      <label class="field">First 10-second impression
-        <textarea id="impression"></textarea>
-      </label>
+      <label class="field">First 10-second impression<textarea id="impression"></textarea></label>
+    </div>
+    <div class="card">
+      <div class="btn-row">
+        <button class="btn btn-secondary" id="btnExport" type="button">Export</button>
+        <button class="btn btn-primary" id="btnSave" type="button">Save</button>
+      </div>
     </div>
   </main>
-
-  <nav class="bottom-bar">
-    <a class="btn btn-ghost" href="./index.html">Home</a>
-    <button class="btn btn-secondary" id="btnExport" type="button">Export</button>
-    <button class="btn btn-primary" id="btnSave" type="button">Save</button>
-  </nav>
-
   <script src="./app.js"></script>
   <script>
     const App = StoreApp;
     App.wireSettingsBasics();
-    const date = App.todayISO();
+    App.renderBottomNav("more");
+    let date = App.todayISO();
     document.getElementById("dateLabel").textContent = date;
+    document.getElementById("datePick").value = date;
 
     const SECTIONS = [
-      { id: "safety", title: "1. Safety & emergency", items: [
+      { id: "safety", title: "1. Safety & emergency", cue: "Exits first", scoreKey: "safety", items: [
         ["s1","Customer entrance accessible"],["s2","Emergency exits clear"],["s3","Fire extinguishers accessible"],
-        ["s4","No unstable stacks"],["s5","No fall hazards onto customers"],["s6","No dangerous electrics"],
+        ["s4","No unstable stacks"],["s5","No fall hazards"],["s6","No dangerous electrics"],
         ["s7","No major leaks / standing water"],["s8","No slippery floors / broken glass"],
         ["s9","Staff can move safely in backroom"],["s10","Heavy stock stored safely"],
       ]},
-      { id: "entrance", title: "2. Entrance & dust/wind", items: [
+      { id: "entrance", title: "2. Entrance & dust/wind", cue: "Stand outside then at door", scoreKey: "clean", items: [
         ["e1","Outside pavement reasonably clean"],["e2","No rubbish / stagnant water outside"],
-        ["e3","No rodent holes / wall debris harbourage"],["e4","Shopfront & signage reasonably clean"],
+        ["e3","No rodent holes / wall debris"],["e4","Shopfront & signage clean enough"],
         ["e5","Door seals OK; no large under-door gap"],["e6","Entrance mat present, clean, effective"],
         ["e7","No boxes/stock blocking entrance"],["e8","Dirt not carried heavily inside"],
       ]},
-      { id: "walk", title: "3. Customer walkways", items: [
+      { id: "walk", title: "3. Customer walkways", cue: "Basket in hand", scoreKey: "safety", items: [
         ["w1","Walk without turning sideways"],["w2","Two customers can pass"],
         ["w3","No boxes in walkways"],["w4","No bales in walkways"],
         ["w5","No loose products / trip hazards"],["w6","Clear route entrance → checkout → exit"],
       ]},
-      { id: "clean", title: "4. Cleanliness", items: [
+      { id: "clean", title: "4. Cleanliness", cue: "Corners + under shelves", scoreKey: "clean", items: [
         ["cl1","Sales floor acceptable"],["cl2","Food area acceptable"],["cl3","Pooja area acceptable"],
         ["cl4","Checkout clean"],["cl5","Stockroom not filthy"],["cl6","No mouse droppings visible"],
         ["cl7","No insect remains clusters"],["cl8","Fans/lights reasonably clean"],["cl9","No strong unexplained smell"],
       ]},
-      { id: "food", title: "5. Food safety", items: [
+      { id: "food", title: "5. Food safety", cue: "Food bay + quarantine", scoreKey: "food", items: [
         ["f1","Food off floor / protected"],["f2","Food away from chemicals/rubbish"],
         ["f3","No leaking/swollen/chewed packs on sale"],["f4","Expired food removed"],
-        ["f5","FEFO / near-expiry controlled"],["f6","Quarantine marked & separate"],
-        ["f7","Staff know not to reshelf pest-damaged food"],["f8","Food storage not overcrowded"],
+        ["f5","FEFO / near-expiry controlled"],["f6","Quarantine marked & separate (≤48h decisions)"],
+        ["f7","Staff know not to reshelf pest-damaged food"],["f8","Bulk lids closed; storage not overcrowded"],
+        ["f9","Fridge temp/clean OK if applicable"],["f10","Pooja oils not contaminating food packs"],
       ]},
-      { id: "pest", title: "6. Pest inspection", items: [
+      { id: "pest", title: "6. Pest inspection", cue: "Torch · under/behind · outside", scoreKey: "pest", items: [
         ["p1","No new mouse evidence (or logged+actioned)"],["p2","Hotspots checked under/behind shelves"],
         ["p3","Stockroom / receiving checked"],["p4","Drains/pipes/doors checked"],
         ["p5","Rubbish areas checked"],["p6","Outside perimeter checked"],
         ["p7","Sightings logged"],["p8","Pest contractor / monitoring up to date"],
+        ["p9","High-risk entry points not open >7 days"],
       ]},
-      { id: "stock", title: "7. Stock / cartons / dead stock", items: [
+      { id: "stock", title: "7. Stock / cartons / dead stock", cue: "Stockroom doorway test", scoreKey: "stock", items: [
         ["st1","Empty/wet/pest cartons removed"],["st2","Cartons not blocking aisles/exits"],
         ["st3","Bales identified, stable, not in paths"],["st4","Stockroom understandable / walkway clear"],
         ["st5","Receiving cleared after deliveries"],["st6","Obvious rotten/obsolete stock pulled"],
+        ["st7","Dead-stock Rs decisions progressing"],
       ]},
-      { id: "cx", title: "8. Pooja / retail / checkout / staff", items: [
-        ["x1","Pooja products grouped; no random boxes"],["x2","Prices visible in key areas"],
+      { id: "cx", title: "8. Pooja / retail / checkout / staff", cue: "Customer eyes", scoreKey: "cx", items: [
+        ["x1","Pooja grouped; camphor/oils stored safely"],["x2","Prices visible in key areas"],
         ["x3","Checkout clean & approachable"],["x4","Staff not leaving boxes in aisles"],
         ["x5","Personal items only in staff area"],["x6","Staff can answer expired-food / mouse / carton questions"],
+        ["x7","Floor Captain / duty names known"],
       ]},
     ];
-
     const SCORE_KEYS = [
       ["safety","Safety & walkways"],["clean","Cleanliness & dust"],["food","Food safety"],
       ["pest","Pest control"],["stock","Stock & cartons"],["staff","Staff discipline"],["cx","Customer experience"],
     ];
 
-    const db0 = App.loadDB();
-    const key = date;
-    if (!db0.weekly[key]) {
-      db0.weekly[key] = { date: key, inspector: "", items: {}, scores: {}, basket: "", basketAction: "", buyFood: "", impression: "" };
-      App.saveDB(db0);
+    function getState() {
+      const db = App.loadDB();
+      if (!db.weekly[date]) {
+        db.weekly[date] = { date, inspector: "", items: {}, scores: {}, suggested: {}, basket: "", basketAction: "", buyFood: "", impression: "", overrideReason: "", total: 0 };
+        App.saveDB(db);
+      }
+      return db.weekly[date];
     }
-    let state = App.loadDB().weekly[key];
+    let state = getState();
 
-    function allIds() {
-      return SECTIONS.flatMap(s => s.items.map(i => i[0]));
+    function allIds() { return SECTIONS.flatMap(s => s.items.map(i => i[0])); }
+
+    function valuesForScoreKey(key) {
+      const vals = [];
+      SECTIONS.filter(s => s.scoreKey === key).forEach(s => {
+        s.items.forEach(([id]) => { const v = state.items[id]; if (v && v.value) vals.push(v.value); });
+      });
+      if (key === "staff") {
+        ["x4","x5","x6","x7"].forEach(id => { const v = state.items[id]; if (v && v.value) vals.push(v.value); });
+      }
+      return vals;
     }
 
     function persist() {
       state.inspector = document.getElementById("inspector").value.trim();
       state.basketAction = document.getElementById("basketAction").value;
       state.impression = document.getElementById("impression").value;
+      state.overrideReason = document.getElementById("overrideReason").value;
+      let total = 0;
+      SCORE_KEYS.forEach(([k]) => total += Number(state.scores[k] || 0));
+      state.total = total;
       const answered = App.countAnswered(state.items, allIds());
-      const total = allIds().length;
-      const db = App.loadDB();
-      db.weekly[key] = state;
-      App.saveDB(db);
-      App.setSavePill("Saved ✓", true);
-      App.updateProgress(document.getElementById("progBar"), document.getElementById("progText"), answered, total);
-      refreshScores();
+      App.updateProgress(document.getElementById("progBar"), document.getElementById("progText"), answered, allIds().length);
+      document.getElementById("scoreTotal").textContent = total;
+      document.getElementById("band").textContent = App.bandWeekly(total);
       let crit = 0;
       Object.values(state.items).forEach(v => { if (v.value === "critical") crit += 1; });
       document.getElementById("critCount").textContent = crit;
+      const db = App.loadDB();
+      db.weekly[date] = state;
+      App.saveDB(db);
     }
 
-    function refreshScores() {
-      let total = 0;
-      SCORE_KEYS.forEach(([k]) => { total += Number(state.scores[k] || 0); });
-      document.getElementById("scoreTotal").textContent = total;
-      let band = "—";
-      if (total <= 14) band = "Critical";
-      else if (total <= 21) band = "Poor";
-      else if (total <= 28) band = "Improve";
-      else if (total <= 32) band = "Good";
-      else band = "Excellent";
-      document.getElementById("openHint").textContent = band;
-      state.total = total;
-    }
-
-    function maybeAction(text, value, note) {
-      if (value !== "critical" && value !== "major") return;
-      if (!note || !note.trim()) return;
-      App.addAction({
-        problem: text,
-        severity: value === "critical" ? "P0" : "P1",
-        location: "Weekly inspection",
-        action: note.trim(),
-        owner: state.inspector || "Manager",
-        deadline: App.todayISO(),
+    function autoSuggest() {
+      SCORE_KEYS.forEach(([k]) => {
+        const suggested = App.suggestScoreFromValues(valuesForScoreKey(k), 5);
+        if (suggested != null) {
+          state.suggested[k] = suggested;
+          if (state.scores[k] == null || state.scores[k] === "" || !state.overrideReason) state.scores[k] = suggested;
+        }
       });
-      App.toast("Action added");
+      // staff score from cx staff questions
+      const staffSug = App.suggestScoreFromValues(valuesForScoreKey("staff"), 5);
+      if (staffSug != null) {
+        state.suggested.staff = staffSug;
+        if (!state.overrideReason) state.scores.staff = staffSug;
+      }
+      buildScoreGrid();
+      persist();
+      App.toast("Scores suggested from findings");
     }
 
-    const root = document.getElementById("sections");
-    SECTIONS.forEach((sec) => {
-      const det = document.createElement("details");
-      det.className = "section";
-      det.open = sec.id === "safety";
-      const ids = sec.items.map(i => i[0]);
-      const summary = document.createElement("summary");
-      const answered = () => App.countAnswered(state.items, ids);
-      summary.innerHTML = `<span>${sec.title}</span><span class="badge" data-badge="${sec.id}">${answered()}/${ids.length}</span>`;
-      const body = document.createElement("div");
-      body.className = "body";
-      sec.items.forEach(([id, text]) => {
-        const cur = state.items[id] || { value: "", note: "" };
-        body.appendChild(App.createCheckItem({
-          id, text, mode: "status",
-          value: cur.value, note: cur.note,
-          getValue: () => (state.items[id] || {}).value,
-          onUpdate: ({ value, note }) => {
-            const prev = state.items[id] || {};
-            state.items[id] = { value, note };
-            persist();
-            const badge = summary.querySelector(".badge");
-            badge.textContent = `${answered()}/${ids.length}`;
-            badge.classList.toggle("done", answered() === ids.length);
-            if (value && value !== prev.value) maybeAction(text, value, note);
-          },
-        }));
+    function buildSections() {
+      const root = document.getElementById("sections");
+      root.innerHTML = "";
+      SECTIONS.forEach((sec, idx) => {
+        const det = document.createElement("details");
+        det.className = "section";
+        if (idx === 0) det.open = true;
+        const ids = sec.items.map(i => i[0]);
+        const summary = document.createElement("summary");
+        const count = () => App.countAnswered(state.items, ids);
+        summary.innerHTML = `<span>${sec.title}</span><span class="badge">${count()}/${ids.length}</span>`;
+        const body = document.createElement("div");
+        body.className = "body";
+        if (sec.cue) {
+          const c = document.createElement("div");
+          c.className = "walk-cue";
+          c.textContent = sec.cue;
+          body.appendChild(c);
+        }
+        sec.items.forEach(([id, text]) => {
+          const cur = state.items[id] || { value: "", note: "" };
+          const sourceId = `weekly:${date}:${id}`;
+          body.appendChild(App.createCheckItem({
+            id, text, mode: "status", value: cur.value, note: cur.note,
+            sourceId, autoAction: true, enablePhoto: true,
+            owner: state.inspector || "Manager",
+            location: sec.title,
+            getValue: () => (state.items[id] || {}).value,
+            getPhotoIds: () => (state.photoIds && state.photoIds[id]) || [],
+            onPhotos: (pids) => { state.photoIds = state.photoIds || {}; state.photoIds[id] = pids; persist(); },
+            onUpdate: ({ value, note }) => {
+              state.items[id] = { value, note };
+              const badge = summary.querySelector(".badge");
+              badge.textContent = `${count()}/${ids.length}`;
+              badge.classList.toggle("done", count() === ids.length);
+              persist();
+              App.maybeUpsertFromCheck({ sourceId, text, value, note, mode: "status", owner: state.inspector || "Manager", location: sec.title });
+            },
+          }));
+        });
+        det.appendChild(summary);
+        det.appendChild(body);
+        root.appendChild(det);
       });
-      det.appendChild(summary);
-      det.appendChild(body);
-      root.appendChild(det);
-    });
-
-    const scoreGrid = document.getElementById("scoreGrid");
-    SCORE_KEYS.forEach(([k, label]) => {
-      const lab = document.createElement("div");
-      lab.textContent = label;
-      const input = document.createElement("input");
-      input.type = "number";
-      input.min = 0; input.max = 5;
-      input.value = state.scores[k] ?? "";
-      input.onchange = () => {
-        state.scores[k] = Math.max(0, Math.min(5, Number(input.value || 0)));
-        persist();
-      };
-      scoreGrid.appendChild(lab);
-      scoreGrid.appendChild(input);
-    });
-
-    function bindBinary(containerId, field) {
-      const el = document.getElementById(containerId);
-      const paint = () => App.renderRating(el, state[field], (v) => { state[field] = v; persist(); paint(); }, "yesno");
-      paint();
+      App.ensureSingleAccordion(root);
     }
-    bindBinary("basketTest", "basket");
-    bindBinary("buyFood", "buyFood");
 
-    document.getElementById("inspector").value = state.inspector || "";
-    document.getElementById("basketAction").value = state.basketAction || "";
-    document.getElementById("impression").value = state.impression || "";
-    document.getElementById("inspector").oninput = persist;
-    document.getElementById("basketAction").oninput = persist;
-    document.getElementById("impression").oninput = persist;
+    function buildScoreGrid() {
+      const scoreGrid = document.getElementById("scoreGrid");
+      scoreGrid.innerHTML = "";
+      SCORE_KEYS.forEach(([k, label]) => {
+        const lab = document.createElement("div");
+        lab.innerHTML = `${label}${state.suggested[k]!=null ? ` <span class="hint">(suggest ${state.suggested[k]})</span>` : ""}`;
+        const input = document.createElement("input");
+        input.type = "number"; input.min = 0; input.max = 5;
+        input.value = state.scores[k] ?? "";
+        input.onchange = () => {
+          state.scores[k] = Math.max(0, Math.min(5, Number(input.value || 0)));
+          persist();
+        };
+        scoreGrid.appendChild(lab);
+        scoreGrid.appendChild(input);
+      });
+    }
 
-    persist();
+    function remount() {
+      state = getState();
+      document.getElementById("inspector").value = state.inspector || "";
+      document.getElementById("basketAction").value = state.basketAction || "";
+      document.getElementById("impression").value = state.impression || "";
+      document.getElementById("overrideReason").value = state.overrideReason || "";
+      buildSections();
+      buildScoreGrid();
+      const paintB = () => App.renderRating(document.getElementById("basketTest"), state.basket, (v) => { state.basket = v; persist(); paintB(); if (v==="no") App.upsertAction({ sourceId:`weekly:${date}:basket`, problem:"Basket test FAILED", severity:"P1", location:"Walkways", action:state.basketAction||"Clear aisles", owner:state.inspector||"Manager", deadline:App.todayISO() }); }, "yesno");
+      const paintF = () => App.renderRating(document.getElementById("buyFood"), state.buyFood, (v) => { state.buyFood = v; persist(); paintF(); if (v==="no") App.upsertAction({ sourceId:`weekly:${date}:buyfood`, problem:"Would NOT buy food here", severity:"P0", location:"Food trust", action:state.impression||"Find smell/dirt/food issues", owner:state.inspector||"Owner", deadline:App.todayISO() }); }, "yesno");
+      paintB(); paintF();
+      persist();
+    }
+
+    ["inspector","basketAction","impression","overrideReason"].forEach(id => document.getElementById(id).oninput = persist);
+    document.getElementById("datePick").onchange = () => {
+      date = document.getElementById("datePick").value || App.todayISO();
+      document.getElementById("dateLabel").textContent = date;
+      remount();
+    };
+    document.getElementById("btnAutoScore").onclick = autoSuggest;
     document.getElementById("btnSave").onclick = () => { persist(); App.toast("Weekly saved"); };
     document.getElementById("btnExport").onclick = () => App.exportRecord("Weekly", state);
+    remount();
   </script>
 </body>
 </html>
