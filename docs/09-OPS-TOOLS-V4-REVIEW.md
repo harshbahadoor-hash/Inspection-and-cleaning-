@@ -17,10 +17,11 @@
 | SW cache v4 | Done |
 
 ## Notes
-1. Inventory count sheet soft-fills checklist items for physical/system complete and accuracy % — managers can still override ratings.
-2. Photo ZIP stores JPEG binaries from IndexedDB + `manifest.json`; JSON export still excludes binaries (by design — size).
-3. Midday incomplete = any of `m1`–`m7` unanswered after `settings.middayHour`.
-4. Heatmap prefers `pest.zone`; falls back to fuzzy match on free-text location for older rows.
+1. Inventory count sheet soft-fills checklist items for physical/system complete and accuracy % — managers can still override ratings (`fix_2` keeps a manual override).  
+2. Photo ZIP stores JPEG binaries from IndexedDB + `manifest.json`; JSON export still excludes binaries (by design — size).  
+3. Midday incomplete = any of `m1`–`m7` unanswered after `settings.middayHour`.  
+4. Heatmap prefers `pest.zone`; falls back to fuzzy match on free-text location for older rows.  
+5. Review fix: empty `inventoryAccuracy` returns `mismatchRows: []`; mismatch Action `sourceId` uses sheet row `#`.
 
 ## Remaining later
 - Cloud sync, FR/Kreol pack, barcode camera, supplier returns UI (schema stub `returns[]` reserved).

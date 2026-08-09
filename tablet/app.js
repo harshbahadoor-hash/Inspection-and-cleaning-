@@ -549,12 +549,16 @@
   }
 
   function inventoryAccuracy(counts) {
-    const rows = (counts || []).filter((r) => String(r.sku || "").trim());
-    if (!rows.length) return { filled: 0, matched: 0, mismatches: 0, pct: null, rows };
+    const all = counts || [];
+    const filledRows = all.filter((r) => String(r.sku || "").trim());
+    if (!filledRows.length) {
+      return { filled: 0, matched: 0, compared: 0, mismatches: 0, mismatchRows: [], pct: null, rows: filledRows };
+    }
     let matched = 0;
     let compared = 0;
     const mismatches = [];
-    rows.forEach((r, idx) => {
+    all.forEach((r, idx) => {
+      if (!String(r.sku || "").trim()) return;
       const p = r.physical === "" || r.physical == null ? null : Number(r.physical);
       const s = r.system === "" || r.system == null ? null : Number(r.system);
       if (p == null || s == null || Number.isNaN(p) || Number.isNaN(s)) return;
@@ -563,13 +567,13 @@
       else mismatches.push({ index: idx + 1, row: r, delta: p - s });
     });
     return {
-      filled: rows.length,
+      filled: filledRows.length,
       matched,
       compared,
       mismatches: mismatches.length,
       mismatchRows: mismatches,
       pct: compared ? Math.round((matched / compared) * 100) : null,
-      rows,
+      rows: filledRows,
     };
   }
 

@@ -124,7 +124,13 @@
       }
       if (acc.pct != null) {
         const note = "Accuracy " + acc.pct + "% (" + acc.matched + "/" + acc.compared + ")";
-        state.items.fix_2 = Object.assign({}, state.items.fix_2 || {}, { value: acc.pct >= 90 ? "pass" : "major", note });
+        const prev = state.items.fix_2 || {};
+        const auto = !prev.value || (prev.note || "").indexOf("Accuracy ") === 0;
+        if (auto) {
+          state.items.fix_2 = { value: acc.pct >= 90 ? "pass" : "major", note };
+        } else {
+          state.items.fix_2 = Object.assign({}, prev, { note: prev.note || note });
+        }
         if (!state.summary) document.getElementById("summary").value = note;
         state.summary = document.getElementById("summary").value.trim() || note;
       }
@@ -208,11 +214,11 @@
       });
       document.getElementById("btnInvActions").onclick = () => {
         const acc = App.inventoryAccuracy(state.counts);
-        if (!acc.mismatchRows.length) { App.toast("No mismatches"); return; }
+        if (!(acc.mismatchRows || []).length) { App.toast("No mismatches"); return; }
         acc.mismatchRows.forEach((m) => {
           const r = m.row;
           App.upsertAction({
-            sourceId: `inv20:${sessionKey}:${m.index}`,
+            sourceId: `inv20:${sessionKey}:row${m.index}`,
             problem: `Inventory mismatch: ${r.sku} phys ${r.physical} vs sys ${r.system}`,
             severity: Math.abs(Number(r.physical) - Number(r.system)) >= 5 ? "P1" : "P2",
             location: r.zone || state.sessionNote || "Inventory×20",
