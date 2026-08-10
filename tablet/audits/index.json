@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "count": 18,
+  "ids": [
+    "bulkfood",
+    "cashpos",
+    "deepclean",
+    "electrical",
+    "festival",
+    "fireemergency",
+    "coldchain",
+    "receiving",
+    "inventory20",
+    "compliance",
+    "monsoon",
+    "mystery",
+    "pestservice",
+    "poojahazard",
+    "recoverygate",
+    "handoff",
+    "returns",
+    "waste"
+  ],
+  "generatedAt": "2026-08-10T04:19:32.603Z"
+}

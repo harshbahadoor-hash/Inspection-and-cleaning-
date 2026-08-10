@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https:; worker-src 'self'; manifest-src 'self';" />
   <meta name="theme-color" content="#0b3d2e" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>Audit runner</title>
@@ -80,15 +81,7 @@
     document.getElementById("meta").textContent = audit.cadence + " · /" + audit.scoreMax;
 
     const date = App.todayISO();
-    let n = 1;
-    while (App.getSpecialty(auditId, date + "_" + n)) n++;
-    // resume latest same-day draft if incomplete
-    const sameDay = App.listSpecialtySessions(auditId).find(k => k.startsWith(date));
-    let sessionKey = sameDay || (date + "_" + n);
-    if (!sameDay) n = 1; // will create fresh
-    if (!App.getSpecialty(auditId, sessionKey)) {
-      sessionKey = date + "_" + (App.listSpecialtySessions(auditId).filter(k => k.startsWith(date)).length + 1);
-    }
+    const sessionKey = App.resolveSpecialtySessionKey(auditId, audit);
 
     function blank() {
       return {

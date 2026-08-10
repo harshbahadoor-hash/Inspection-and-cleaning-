@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https:; worker-src 'self'; manifest-src 'self';" />
   <meta name="theme-color" content="#0b3d2e" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>Spot-check randomizer</title>
@@ -58,6 +59,14 @@
       { zone: "Checkout + queue approach", audit: "mystery", tip: "Personal items, rubbish, customer approach" },
       { zone: "Behind fridge / freezer", audit: "pestservice", tip: "Pest evidence, dust, seals" },
       { zone: "General retail prime shelf", audit: "festival", tip: "Dead stock on eye-level space?" },
+      { zone: "Bulk food bins — lids, scoops, spill", audit: "bulkfood", tip: "Scoops out of product? Labels? Trustworthy?" },
+      { zone: "Loose pooja tray — camphor/wicks/kumkum", audit: "poojahazard", tip: "Contained in lidded trays? Spills on floor?" },
+      { zone: "Licence display wall", audit: "compliance", tip: "Trade/FSSAI visible? Not covered by stock?" },
+      { zone: "Drain / toilet corner", audit: "waste", tip: "Grating clear? Smell? Pest evidence?" },
+      { zone: "High shelf — heavy ghee/oil tins", audit: "poojahazard", tip: "Stable stacking? Fall hazard?" },
+      { zone: "Returns / supplier hold area", audit: "returns", tip: "Segregated from saleable? Labelled?" },
+      { zone: "Monsoon entrance strip", audit: "monsoon", tip: "Pooling water? Mat effective? Seal OK?" },
+      { zone: "Card terminal / checkout hygiene", audit: "cashpos", tip: "Terminal clean? Queue clutter? Blind spots?" },
     ];
 
     let current = null;
@@ -77,6 +86,14 @@
       render(ZONES[Math.floor(Math.random() * ZONES.length)]);
       App.toast("Mission ready — walk now");
     };
+
+    const zoneParam = new URLSearchParams(location.search).get("zone");
+    if (zoneParam !== null && zoneParam !== "") {
+      const idx = Math.max(0, Math.min(ZONES.length - 1, parseInt(zoneParam, 10) || 0));
+      render(ZONES[idx]);
+      App.toast("Zone " + idx + " from QR/link");
+    }
+
     document.getElementById("btnAction").onclick = () => {
       if (!current) { App.toast("Generate first"); return; }
       const found = document.getElementById("found").value.trim() || current.tip;

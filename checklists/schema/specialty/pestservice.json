@@ -1,0 +1,37 @@
+{
+  "id": "pestservice",
+  "name": "Pest contractor service",
+  "cadence": "Each contractor visit",
+  "cadenceDays": 30,
+  "scoreMax": 25,
+  "description": "Document what the pest company did and what you must do next.",
+  "sections": [
+    {
+      "id": "visit",
+      "title": "Visit proof",
+      "cue": "With technician",
+      "items": [
+        "Technician identified / company name recorded",
+        "Areas inspected listed",
+        "Treatment/monitoring described",
+        "Report or job sheet received/photoed",
+        "Next visit date booked"
+      ]
+    },
+    {
+      "id": "findings",
+      "title": "Findings & your actions",
+      "cue": "Ask what they found",
+      "items": [
+        "Active infestations / hotspots noted",
+        "Entry points they flagged recorded",
+        "Food/product risks they flagged recorded",
+        "Your temporary seals / cleans assigned with owners",
+        "Staff briefed on any re-entry / covering-food rules",
+        "Bait stations map updated",
+        "Glue traps replaced on schedule",
+        "Staff told what NOT to touch after treatment"
+      ]
+    }
+  ]
+}

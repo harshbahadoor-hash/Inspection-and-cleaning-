@@ -1,8 +1,75 @@
-/* Store Inspection Tablet — shared core v4 */
+/* Store Inspection Tablet — shared core v6 (alerts + schema engine) */
 (function () {
   const DB_KEY = "storeInspect.v1";
   const BAK_KEY = "storeInspect.v1.bak";
   const PHOTO_DB = "storeInspectPhotos";
+  const BACKUP_FORMAT = "store-inspect-backup";
+  const BACKUP_VERSION = 6;
+  const IMPORT_MAX_BYTES = 25 * 1024 * 1024;
+  const IMPORT_MAX_DEPTH = 12;
+  const IMPORT_MAX_NODES = 50_000;
+  const BACKUP_GRACE_DAYS = 3;
+  const PHOTO_ZIP_BATCH = 15;
+  const SAVE_DEBOUNCE_MS = 300;
+  const STORAGE_WARN_BYTES = 4 * 1024 * 1024;
+  const KPI_CACHE_TTL_MS = 5000;
+  const MIDDAY_IDS = ["m1", "m2", "m3", "m4", "m5", "m6", "m7", "m8", "m9", "m10", "m11"];
+  const SOURCE_PREFIX = {
+    daily: "daily:",
+    weekly: "weekly:",
+    spec: "spec:",
+    pest: "pest:",
+    entry: "entry:",
+    station: "station:",
+    dead: "dead:",
+    manual: "manual:",
+    inv20: "inv20:",
+    spot: "spot:",
+    quiz: "quiz:",
+  };
+
+  let _saveChain = Promise.resolve();
+  let _photoDbPromise = null;
+  let _latestDb = null;
+  let _crossTabWired = false;
+  let _saveDebounceTimer = null;
+  let _storageWarned = false;
+  let _kpiCache = null;
+  let _kpiCacheKey = "";
+  let _kpiCacheAt = 0;
+  let _writesBlocked = false;
+
+  const EventBus = (function () {
+    const subs = new Map();
+    return {
+      on(ev, fn) {
+        if (!subs.has(ev)) subs.set(ev, new Set());
+        subs.get(ev).add(fn);
+      },
+      emit(ev, payload) {
+        (subs.get(ev) || []).forEach((fn) => {
+          try { fn(payload); } catch (e) { console.warn("EventBus", ev, e); }
+        });
+        (subs.get("*") || []).forEach((fn) => {
+          try { fn(Object.assign({ event: ev }, payload || {})); } catch (e) { console.warn("EventBus *", e); }
+        });
+      },
+    };
+  })();
+  const EVENTS = {
+    DB_SAVED: "db.saved",
+    ACTION_CREATED: "action.created",
+    ACTION_DONE: "action.done",
+    ACTION_REOPEN: "action.reopen",
+    P0_OPEN: "action.p0_open",
+    KPI_INVALIDATE: "kpi.invalidate",
+    STORAGE_WARN: "storage.warn",
+    DAILY_INCOMPLETE: "inspection.daily_incomplete",
+    PEST_SIGHTING: "pest.sighting",
+    BACKUP_OVERDUE: "backup.overdue",
+  };
+  EventBus.on(EVENTS.KPI_INVALIDATE, () => { _kpiCache = null; _kpiCacheKey = ""; });
+  EventBus.on(EVENTS.DB_SAVED, () => { _kpiCache = null; _kpiCacheKey = ""; });
   const NOTE_CHIPS = [
     "Boxes in aisle",
     "Bales blocking",
@@ -44,18 +111,29 @@
 
   function defaultDB() {
     return {
-      version: 4,
+      version: 6,
       settings: {
         storeName: "",
-        managerPin: "",
+        storeId: "",
+        organizationId: "",
+        managerPinHash: "",
+        managerPinSalt: "",
         pinEnabled: false,
         simpleMode: false,
         staffList: [],
+        staffRoles: {},
         lastBackupISO: "",
+        installISO: "",
         language: "en",
         remindMidday: true,
         middayHour: 12,
         notifyMidday: false,
+        alertPhone: "",
+        alertWhatsApp: "",
+        alertEmail: "",
+        alertOnP0: true,
+        alertUsePush: true,
+        alertAutoWhatsApp: false,
       },
       daily: {},
       weekly: {},
@@ -69,6 +147,10 @@
       specialty: {},
       quizzes: {},
       returns: [],
+      auditLog: [],
+      webhookSubscriptions: [],
+      alertOutbox: [],
+      alertDeadLetter: [],
     };
   }
 
@@ -79,12 +161,122 @@
       const parsed = JSON.parse(raw);
       return migrate(parsed);
     } catch (e) {
+      console.warn("loadDB failed, trying backup", e);
       try {
         const bak = localStorage.getItem(BAK_KEY);
         if (bak) return migrate(JSON.parse(bak));
-      } catch (_) {}
+      } catch (e2) {
+        console.warn("backup load failed", e2);
+      }
       return defaultDB();
     }
+  }
+
+  function bytesFromB64(b64) {
+    const bin = atob(b64);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  function b64FromBytes(bytes) {
+    let s = "";
+    bytes.forEach((b) => { s += String.fromCharCode(b); });
+    return btoa(s);
+  }
+
+  async function hashPin(plain, saltB64) {
+    if (!plain || !crypto.subtle) return { hash: "", salt: "" };
+    const enc = new TextEncoder();
+    const salt = saltB64 ? bytesFromB64(saltB64) : crypto.getRandomValues(new Uint8Array(16));
+    const key = await crypto.subtle.importKey("raw", enc.encode(plain), "PBKDF2", false, ["deriveBits"]);
+    const bits = await crypto.subtle.deriveBits(
+      { name: "PBKDF2", salt, iterations: 100000, hash: "SHA-256" },
+      key,
+      256
+    );
+    return { hash: b64FromBytes(new Uint8Array(bits)), salt: b64FromBytes(salt) };
+  }
+
+  async function verifyPin(plain, settings) {
+    if (!settings || !settings.managerPinHash) return false;
+    if (!crypto.subtle) return false;
+    const { hash } = await hashPin(plain, settings.managerPinSalt);
+    return hash === settings.managerPinHash;
+  }
+
+  async function setManagerPin(plain, db, autoSave) {
+    db = db || loadDB();
+    if (!plain) return db;
+    const { hash, salt } = await hashPin(plain);
+    db.settings.managerPinHash = hash;
+    db.settings.managerPinSalt = salt;
+    delete db.settings.managerPin;
+    delete db._pinMigratePending;
+    if (autoSave !== false) saveDB(db);
+    return db;
+  }
+
+  async function ensurePinMigrated(db) {
+    db = db || loadDB();
+    const pending = db._pinMigratePending || db.settings.managerPin;
+    if (!pending || db.settings.managerPinHash) {
+      delete db.settings.managerPin;
+      return db;
+    }
+    const { hash, salt } = await hashPin(pending);
+    db.settings.managerPinHash = hash;
+    db.settings.managerPinSalt = salt;
+    delete db.settings.managerPin;
+    delete db._pinMigratePending;
+    saveDB(db);
+    return db;
+  }
+
+  function sanitizeForExport(data) {
+    const copy = typeof structuredClone === "function" ? structuredClone(data) : JSON.parse(JSON.stringify(data));
+    if (copy.settings) {
+      delete copy.settings.managerPin;
+      delete copy.settings.managerPinHash;
+      delete copy.settings.managerPinSalt;
+    }
+    if (Array.isArray(copy.webhookSubscriptions)) {
+      copy.webhookSubscriptions = copy.webhookSubscriptions.map((sub) => {
+        const row = Object.assign({}, sub);
+        if (row.secret) row.secret = "[REDACTED]";
+        return row;
+      });
+    }
+    delete copy._pinMigratePending;
+    return copy;
+  }
+
+  function validateImportPayload(payload) {
+    let nodes = 0;
+    function walk(obj, depth) {
+      if (depth > IMPORT_MAX_DEPTH) throw new Error("Import nested too deeply");
+      if (obj == null || typeof obj !== "object") return;
+      nodes++;
+      if (nodes > IMPORT_MAX_NODES) throw new Error("Import structure too large");
+      if (Array.isArray(obj)) {
+        obj.forEach((v) => walk(v, depth + 1));
+        return;
+      }
+      Object.values(obj).forEach((v) => walk(v, depth + 1));
+    }
+    walk(payload, 0);
+  }
+
+  function auditLogEntry(db, entry) {
+    db.auditLog = db.auditLog || [];
+    const row = {
+      id: uid(),
+      ts: new Date().toISOString(),
+      ...entry,
+    };
+    db.auditLog.unshift(row);
+    if (db.auditLog.length > 500) db.auditLog.length = 500;
+    if (entry.action) EventBus.emit("audit." + entry.action, row);
   }
 
   function migrate(db) {
@@ -103,29 +295,108 @@
     db.specialty = db.specialty || {};
     db.quizzes = db.quizzes || {};
     db.returns = db.returns || [];
+    db.auditLog = db.auditLog || [];
+    db.webhookSubscriptions = db.webhookSubscriptions || [];
+    db.alertOutbox = db.alertOutbox || [];
+    db.alertDeadLetter = db.alertDeadLetter || [];
     if (db.settings.remindMidday == null) db.settings.remindMidday = true;
     if (db.settings.middayHour == null) db.settings.middayHour = 12;
     if (db.settings.notifyMidday == null) db.settings.notifyMidday = false;
-    db.version = Math.max(4, db.version || 4);
+    if (db.settings.storeId == null) db.settings.storeId = "";
+    if (db.settings.organizationId == null) db.settings.organizationId = "";
+    if (db.settings.alertPhone == null) db.settings.alertPhone = "";
+    if (db.settings.alertWhatsApp == null) db.settings.alertWhatsApp = "";
+    if (db.settings.alertEmail == null) db.settings.alertEmail = "";
+    if (db.settings.alertOnP0 == null) db.settings.alertOnP0 = true;
+    if (db.settings.alertUsePush == null) db.settings.alertUsePush = true;
+    if (db.settings.alertAutoWhatsApp == null) db.settings.alertAutoWhatsApp = false;
+    if (db.settings.staffRoles == null) db.settings.staffRoles = {};
+    if (!db.settings.storeId && db.settings.storeName) {
+      db.settings.storeId = db.settings.storeName.replace(/[^\w\-]+/g, "_").toLowerCase();
+    }
+    if (db.settings.managerPin && !db.settings.managerPinHash) {
+      db._pinMigratePending = db.settings.managerPin;
+      delete db.settings.managerPin;
+    }
+    if (!db.settings.installISO) db.settings.installISO = todayISO();
+    db.version = Math.max(6, db.version || 6);
     return db;
   }
 
-  function saveDB(db) {
+  function storageSizeBytes() {
+    try {
+      return new Blob([localStorage.getItem(DB_KEY) || ""]).size;
+    } catch { return 0; }
+  }
+
+  function checkStorageHealth() {
+    const size = storageSizeBytes();
+    if (size >= STORAGE_WARN_BYTES && !_storageWarned) {
+      _storageWarned = true;
+      toast("Storage nearly full — export backup and archive old master sessions");
+      EventBus.emit(EVENTS.STORAGE_WARN, { sizeBytes: size });
+    }
+    return size;
+  }
+
+  function syncSaveDB(db) {
+    if (_writesBlocked) {
+      setSavePill("Other tab wrote — reload", false);
+      return false;
+    }
     try {
       const prev = localStorage.getItem(DB_KEY);
       if (prev) localStorage.setItem(BAK_KEY, prev);
       localStorage.setItem(DB_KEY, JSON.stringify(db));
+      checkStorageHealth();
       setSavePill("Auto-saved " + nowTime(), true);
+      EventBus.emit(EVENTS.DB_SAVED, { version: db.version });
       return true;
     } catch (err) {
+      console.warn("saveDB storage error", err);
       setSavePill("Storage full — export!", false);
       toast("Storage full. Export backup, then delete old photos/items.");
       return false;
     }
   }
 
+  function saveDB(db) {
+    _latestDb = db;
+    clearTimeout(_saveDebounceTimer);
+    _saveDebounceTimer = setTimeout(() => {
+      _saveChain = _saveChain.then(() => {
+        while (_latestDb) {
+          const toWrite = _latestDb;
+          _latestDb = null;
+          syncSaveDB(toWrite);
+        }
+      });
+    }, SAVE_DEBOUNCE_MS);
+    return _saveChain;
+  }
+
+  function saveDBImmediate(db) {
+    clearTimeout(_saveDebounceTimer);
+    _latestDb = null;
+    return syncSaveDB(db);
+  }
+
+  function flushPendingSave() {
+    if (_writesBlocked) return false;
+    if (_latestDb) {
+      const pending = _latestDb;
+      _latestDb = null;
+      clearTimeout(_saveDebounceTimer);
+      return syncSaveDB(pending);
+    }
+    return true;
+  }
+
   function uid() {
-    return "id_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    if (crypto.randomUUID) {
+      return "id_" + crypto.randomUUID().replace(/-/g, "").slice(0, 16);
+    }
+    return "id_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
   }
 
   function escapeHtml(str) {
@@ -176,14 +447,24 @@
 
   function exportRecord(kind, data) {
     const stamp = todayISO();
+    const safeData = kind === "ALL" ? sanitizeForExport(data) : data;
+    const envelope = {
+      format: BACKUP_FORMAT,
+      version: BACKUP_VERSION,
+      kind,
+      exportedAt: new Date().toISOString(),
+      store: loadDB().settings.storeName,
+      data: safeData,
+    };
     downloadText(
       storeSlug() + "_" + kind + "_" + stamp + ".json",
-      JSON.stringify({ kind, exportedAt: new Date().toISOString(), store: loadDB().settings.storeName, data }, null, 2),
+      JSON.stringify(envelope, null, 2),
       "application/json"
     );
     const db = loadDB();
+    auditLogEntry(db, { action: "export", detail: kind });
     db.settings.lastBackupISO = stamp;
-    saveDB(db);
+    saveDBImmediate(db);
     toast("Exported JSON");
   }
 
@@ -200,61 +481,190 @@
     return text;
   }
 
-  function importJSON(text) {
+  function deepMergeRecords(currentMap, incomingMap) {
+    const out = Object.assign({}, currentMap || {});
+    Object.keys(incomingMap || {}).forEach((key) => {
+      out[key] = Object.assign({}, out[key] || {}, incomingMap[key] || {});
+    });
+    return out;
+  }
+
+  const SETTINGS_SECRET_KEYS = ["managerPin", "managerPinHash", "managerPinSalt", "pinEnabled"];
+
+  function validateWebhookUrl(url) {
+    try {
+      const u = new URL(String(url || "").trim());
+      if (u.protocol === "javascript:" || u.protocol === "file:" || u.protocol === "data:") return false;
+      if (u.protocol === "https:") return true;
+      if (u.protocol === "http:" && (u.hostname === "localhost" || u.hostname === "127.0.0.1")) return true;
+      return false;
+    } catch {
+      return false;
+    }
+  }
+
+  function sanitizeWebhookSubscriptions(subs) {
+    return (subs || []).filter((s) => s && s.url && validateWebhookUrl(s.url));
+  }
+
+  async function importJSON(text, opts) {
+    opts = opts || {};
+    if (text.length > IMPORT_MAX_BYTES) throw new Error("File too large");
     const incoming = JSON.parse(text);
-    const payload = incoming.data && incoming.kind === "ALL" ? incoming.data : incoming.data || incoming;
+    const payload =
+      incoming.data && (incoming.kind === "ALL" || incoming.format === BACKUP_FORMAT)
+        ? incoming.data
+        : incoming.data || incoming;
     if (!payload || typeof payload !== "object") throw new Error("Invalid file");
+    validateImportPayload(payload);
+
     const current = loadDB();
-    const merged = migrate(Object.assign({}, current, payload));
-    // merge arrays by id where possible
+    if (current.settings.pinEnabled && current.settings.managerPinHash && !opts.pinVerified) {
+      throw new Error("PIN_REQUIRED");
+    }
+
+    const merged = migrate(Object.assign({}, current));
     merged.actions = mergeById(current.actions, payload.actions || []);
     merged.pest = mergeById(current.pest, payload.pest || []);
     merged.deadStock = mergeById(current.deadStock, payload.deadStock || []);
     merged.disposal = mergeById(current.disposal, payload.disposal || []);
-    if (payload.settings) merged.settings = Object.assign({}, current.settings, payload.settings);
-    if (payload.daily) merged.daily = Object.assign({}, current.daily, payload.daily);
-    if (payload.weekly) merged.weekly = Object.assign({}, current.weekly, payload.weekly);
-    if (payload.master) merged.master = Object.assign({}, current.master, payload.master);
-    if (payload.scorecards) merged.scorecards = Object.assign({}, current.scorecards, payload.scorecards);
+    merged.returns = mergeById(current.returns || [], payload.returns || []);
+    merged.daily = deepMergeRecords(current.daily, payload.daily);
+    merged.weekly = deepMergeRecords(current.weekly, payload.weekly);
+    merged.master = deepMergeRecords(current.master, payload.master);
+    merged.scorecards = deepMergeRecords(current.scorecards, payload.scorecards);
+    merged.quizzes = deepMergeRecords(current.quizzes || {}, payload.quizzes || {});
+
+    if (opts.mergeAlerts !== false && payload.webhookSubscriptions) {
+      const incoming = sanitizeWebhookSubscriptions(payload.webhookSubscriptions);
+      merged.webhookSubscriptions = mergeById(current.webhookSubscriptions || [], incoming);
+    }
+    if (opts.mergeAlertQueue === true) {
+      if (payload.alertOutbox) {
+        merged.alertOutbox = mergeById(current.alertOutbox || [], payload.alertOutbox);
+      }
+      if (payload.alertDeadLetter) {
+        merged.alertDeadLetter = mergeById(current.alertDeadLetter || [], payload.alertDeadLetter);
+      }
+    }
+
+    if (payload.settings) {
+      merged.settings = Object.assign({}, current.settings);
+      Object.keys(payload.settings).forEach((k) => {
+        if (SETTINGS_SECRET_KEYS.indexOf(k) >= 0) return;
+        merged.settings[k] = payload.settings[k];
+      });
+    }
+
     if (payload.specialty) {
       merged.specialty = merged.specialty || {};
       Object.keys(payload.specialty).forEach((aid) => {
-        merged.specialty[aid] = Object.assign({}, current.specialty[aid] || {}, payload.specialty[aid] || {});
+        merged.specialty[aid] = merged.specialty[aid] || {};
+        Object.keys(payload.specialty[aid] || {}).forEach((sk) => {
+          merged.specialty[aid][sk] = Object.assign({}, current.specialty[aid]?.[sk] || {}, payload.specialty[aid][sk] || {});
+        });
       });
     }
-    if (payload.quizzes) merged.quizzes = Object.assign({}, current.quizzes || {}, payload.quizzes || {});
-    if (payload.returns) merged.returns = mergeById(current.returns || [], payload.returns || []);
-    saveDB(merged);
+
+    auditLogEntry(merged, {
+      action: "import",
+      detail: incoming.kind || incoming.format || "raw",
+      version: incoming.version || null,
+    });
+    saveDBImmediate(merged);
     toast("Import merged");
     return merged;
   }
 
   function mergeById(a, b) {
     const map = {};
-    (a || []).forEach((x) => (map[x.id] = x));
+    (a || []).forEach((x) => {
+      if (x && x.id) map[x.id] = x;
+    });
     (b || []).forEach((x) => {
-      if (!x || !x.id) return;
+      if (!x || !x.id) {
+        console.warn("mergeById: skipped row without id");
+        return;
+      }
       map[x.id] = Object.assign({}, map[x.id] || {}, x);
     });
     return Object.values(map).sort((x, y) => (y.dateFound || y.date || "").localeCompare(x.dateFound || x.date || ""));
   }
 
-  function requirePin(reason) {
-    const db = loadDB();
-    if (!db.settings.pinEnabled || !db.settings.managerPin) return true;
+  async function requirePin(reason) {
+    const db = await ensurePinMigrated(loadDB());
+    if (!db.settings.pinEnabled || !db.settings.managerPinHash) return true;
+    if (!crypto.subtle) {
+      toast("PIN requires HTTPS — open app via secure URL");
+      return false;
+    }
     const entered = prompt((reason || "Manager PIN required") + "\nEnter PIN:");
-    if (entered === db.settings.managerPin) return true;
-    toast("PIN incorrect");
+    if (entered == null) return false;
+    const ok = await verifyPin(entered, db.settings);
+    if (!ok) toast("PIN incorrect");
+    return ok;
+  }
+
+  function markActionDone(actionId, note, by) {
+    const db = loadDB();
+    const item = db.actions.find((x) => x.id === actionId);
+    if (!item) return false;
+    item.status = "done";
+    item.completedAt = todayISO() + "T" + nowTime();
+    item.completedBy = by || "Manager";
+    if (note) item.action = (item.action || "") + " | Verified: " + note;
+    auditLogEntry(db, { action: "action_done", detail: item.id, severity: item.severity });
+    saveDB(db);
+    EventBus.emit(EVENTS.ACTION_DONE, { action: item });
+    EventBus.emit(EVENTS.KPI_INVALIDATE, {});
+    return true;
+  }
+
+  function reopenAction(actionId) {
+    const db = loadDB();
+    const item = db.actions.find((x) => x.id === actionId);
+    if (!item) return false;
+    item.status = "open";
+    item.completedAt = "";
+    auditLogEntry(db, { action: "action_reopen", detail: item.id, severity: item.severity });
+    saveDB(db);
+    EventBus.emit(EVENTS.ACTION_REOPEN, { action: item });
+    if (item.severity === "P0" || item.severity === "P1") {
+      EventBus.emit(EVENTS.P0_OPEN, { action: item, transition: "reopened" });
+    }
+    EventBus.emit(EVENTS.KPI_INVALIDATE, {});
+    return true;
+  }
+
+  function isUrgentSeverity(severity) {
+    return severity === "P0" || severity === "P1";
+  }
+
+  // SYNC_WITH tablet/src/domain/action-p0-gate.js
+  function actionShouldEmitP0Open(prev, item) {
+    if (!item || item.status === "done") return false;
+    if (!isUrgentSeverity(item.severity)) return false;
+    if (!prev) return true;
+    if (prev.status === "done") return true;
+    if (!isUrgentSeverity(prev.severity)) return true;
+    if (prev.severity !== item.severity && item.severity === "P0") return true;
     return false;
+  }
+
+  function snapshotAction(item) {
+    if (!item) return null;
+    return { status: item.status, severity: item.severity };
   }
 
   function upsertAction(partial) {
     const db = loadDB();
     let item;
+    let prev = null;
     if (partial.sourceId) {
       item = db.actions.find((a) => a.sourceId === partial.sourceId);
     }
     if (item) {
+      prev = snapshotAction(item);
       Object.assign(item, partial, { id: item.id });
       if (partial.status === "done" && !item.completedAt) {
         item.completedAt = todayISO() + "T" + nowTime();
@@ -277,8 +687,16 @@
         ...partial,
       };
       db.actions.unshift(item);
+      EventBus.emit(EVENTS.ACTION_CREATED, { action: item });
     }
     saveDB(db);
+    if (actionShouldEmitP0Open(prev, item)) {
+      EventBus.emit(EVENTS.P0_OPEN, {
+        action: item,
+        transition: prev ? (prev.status === "done" ? "reopened" : "escalated") : "created",
+      });
+    }
+    EventBus.emit(EVENTS.KPI_INVALIDATE, {});
     return item;
   }
 
@@ -296,6 +714,37 @@
     if (mode === "yesno") return value === "yes"; // alerts: yes = found problem
     if (mode === "done") return value === "issue";
     return value === "critical" || value === "major";
+  }
+
+  function isEntryAgeBad(entry) {
+    return entry
+      && entry.kind === "entry"
+      && entry.risk === "High"
+      && entry.status !== "sealed"
+      && entry.date
+      && entry.date <= daysAgoISO(7);
+  }
+
+  function ensureEntryAgeActions(db) {
+    const key = "entryAgeActions:" + todayISO();
+    if (sessionStorage.getItem(key)) return 0;
+    sessionStorage.setItem(key, "1");
+    db = db || loadDB();
+    let count = 0;
+    (db.pest || []).forEach((s) => {
+      if (!isEntryAgeBad(s)) return;
+      upsertAction({
+        sourceId: "entry-age:" + s.id,
+        problem: "High-risk pest entry open >7 days: " + s.type,
+        severity: "P1",
+        location: (s.zone ? s.zone + " · " : "") + (s.location || ""),
+        action: s.perm || "Complete permanent seal",
+        owner: "Manager",
+        deadline: todayISO(),
+      });
+      count++;
+    });
+    return count;
   }
 
   function maybeUpsertFromCheck(opts) {
@@ -320,47 +769,85 @@
     });
   }
 
-  function openPhotoDB() {
+  async function makeThumbDataUrl(dataUrl, maxSize) {
+    maxSize = maxSize || 200;
     return new Promise((resolve, reject) => {
-      const req = indexedDB.open(PHOTO_DB, 1);
-      req.onupgradeneeded = () => {
-        const db = req.result;
-        if (!db.objectStoreNames.contains("photos")) db.createObjectStore("photos", { keyPath: "id" });
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/jpeg", 0.55));
       };
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
+      img.onerror = reject;
+      img.src = dataUrl;
     });
+  }
+
+  function openPhotoDB() {
+    if (!_photoDbPromise) {
+      _photoDbPromise = new Promise((resolve, reject) => {
+        const req = indexedDB.open(PHOTO_DB, 2);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains("photos")) db.createObjectStore("photos", { keyPath: "id" });
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => {
+          _photoDbPromise = null;
+          reject(req.error);
+        };
+      });
+    }
+    return _photoDbPromise;
   }
 
   async function savePhotoBlob(dataUrl) {
     const id = uid();
     try {
+      let thumbDataUrl = "";
+      try { thumbDataUrl = await makeThumbDataUrl(dataUrl); } catch (e) { console.warn("thumb failed", e); }
       const db = await openPhotoDB();
       await new Promise((resolve, reject) => {
         const tx = db.transaction("photos", "readwrite");
-        tx.objectStore("photos").put({ id, dataUrl, createdAt: new Date().toISOString() });
+        tx.objectStore("photos").put({ id, dataUrl, thumbDataUrl, createdAt: new Date().toISOString() });
         tx.oncomplete = () => resolve();
         tx.onerror = () => reject(tx.error);
       });
       return id;
     } catch (e) {
+      console.warn("savePhotoBlob failed", e);
       toast("Photo storage unavailable");
       return null;
     }
   }
 
-  async function getPhoto(id) {
+  async function getPhotoRecord(id) {
     try {
       const db = await openPhotoDB();
       return await new Promise((resolve, reject) => {
         const tx = db.transaction("photos", "readonly");
         const req = tx.objectStore("photos").get(id);
-        req.onsuccess = () => resolve(req.result ? req.result.dataUrl : null);
+        req.onsuccess = () => resolve(req.result || null);
         req.onerror = () => reject(req.error);
       });
-    } catch {
+    } catch (e) {
+      console.warn("getPhotoRecord failed", e);
       return null;
     }
+  }
+
+  async function getPhoto(id) {
+    const rec = await getPhotoRecord(id);
+    return rec ? rec.dataUrl : null;
+  }
+
+  async function getPhotoThumb(id) {
+    const rec = await getPhotoRecord(id);
+    if (!rec) return null;
+    return rec.thumbDataUrl || rec.dataUrl;
   }
 
   async function listAllPhotos() {
@@ -372,7 +859,8 @@
         req.onsuccess = () => resolve(req.result || []);
         req.onerror = () => reject(req.error);
       });
-    } catch {
+    } catch (e) {
+      console.warn("listAllPhotos failed", e);
       return [];
     }
   }
@@ -505,6 +993,9 @@
       toast("No photos stored on this tablet");
       return false;
     }
+    const cap = 200;
+    const slice = photos.length > cap ? photos.slice(0, cap) : photos;
+    if (photos.length > cap) toast("Exporting first " + cap + " of " + photos.length + " photos");
     const files = [
       {
         name: "manifest.json",
@@ -513,8 +1004,9 @@
             {
               store: loadDB().settings.storeName,
               exportedAt: new Date().toISOString(),
-              count: photos.length,
-              photos: photos.map((p) => ({ id: p.id, createdAt: p.createdAt || "" })),
+              count: slice.length,
+              totalOnDevice: photos.length,
+              photos: slice.map((p) => ({ id: p.id, createdAt: p.createdAt || "" })),
             },
             null,
             2
@@ -522,17 +1014,22 @@
         ),
       },
     ];
-    photos.forEach((p, i) => {
-      const bytes = dataUrlToUint8(p.dataUrl);
-      const name = "photos/" + String(i + 1).padStart(3, "0") + "_" + (p.id || "img") + ".jpg";
-      files.push({ name, data: bytes });
-    });
+    for (let i = 0; i < slice.length; i += PHOTO_ZIP_BATCH) {
+      const batch = slice.slice(i, i + PHOTO_ZIP_BATCH);
+      batch.forEach((p, j) => {
+        const idx = i + j + 1;
+        const bytes = dataUrlToUint8(p.dataUrl);
+        const name = "photos/" + String(idx).padStart(3, "0") + "_" + (p.id || "img") + ".jpg";
+        files.push({ name, data: bytes });
+      });
+      await new Promise((r) => setTimeout(r, 0));
+    }
     const zip = buildZip(files);
     downloadBytes(storeSlug() + "_PHOTOS_" + todayISO() + ".zip", zip, "application/zip");
     const db = loadDB();
     db.settings.lastBackupISO = todayISO();
     saveDB(db);
-    toast("Photos ZIP exported (" + photos.length + ")");
+    toast("Photos ZIP exported (" + slice.length + ")");
     return true;
   }
 
@@ -602,8 +1099,7 @@
     db = db || loadDB();
     const daily = db.daily[todayISO()];
     if (!daily || !daily.items) return true;
-    const middayIds = ["m1", "m2", "m3", "m4", "m5", "m6", "m7"];
-    return middayIds.some((k) => !daily.items[k] || !daily.items[k].value);
+    return MIDDAY_IDS.some((k) => !daily.items[k] || !daily.items[k].value);
   }
 
   function reminderStatus(db) {
@@ -621,6 +1117,16 @@
     };
   }
 
+  function maybeEmitDailyIncomplete(db) {
+    db = db || loadDB();
+    const st = reminderStatus(db);
+    if (!st.show) return;
+    const key = "dailyIncompleteAlert:" + todayISO();
+    if (sessionStorage.getItem(key)) return;
+    sessionStorage.setItem(key, "1");
+    EventBus.emit(EVENTS.DAILY_INCOMPLETE, { hour: st.hour, date: todayISO() });
+  }
+
   async function maybeNotifyMidday() {
     const db = loadDB();
     const st = reminderStatus(db);
@@ -629,7 +1135,9 @@
     if (Notification.permission === "default") {
       try {
         await Notification.requestPermission();
-      } catch (_) {}
+      } catch (e) {
+        console.warn("notification permission failed", e);
+      }
     }
     if (Notification.permission !== "granted") return;
     const key = "middayNotify:" + todayISO();
@@ -640,7 +1148,9 @@
         body: st.message,
         tag: "store-midday",
       });
-    } catch (_) {}
+    } catch (e) {
+      console.warn("midday notification failed", e);
+    }
   }
 
   function compressImageFile(file, maxW, quality) {
@@ -785,7 +1295,7 @@
       async function renderThumbs(ids) {
         thumb.innerHTML = "";
         for (const id of ids || []) {
-          const src = await getPhoto(id);
+          const src = await getPhotoThumb(id);
           if (!src) continue;
           const img = document.createElement("img");
           img.src = src;
@@ -881,7 +1391,29 @@
     return pct;
   }
 
+  function wireCrossTabWarning() {
+    if (_crossTabWired) return;
+    _crossTabWired = true;
+    window.addEventListener("storage", (e) => {
+      if (e.key !== DB_KEY || !e.newValue) return;
+      _writesBlocked = true;
+      _latestDb = null;
+      toast("Another tab updated data — reload to avoid overwrite");
+      setSavePill("Other tab wrote — reload", false);
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState !== "visible" || !_writesBlocked) return;
+      flushPendingSave();
+      if (confirm("Another tab updated store data. Reload now to see latest changes? Unsaved edits in this tab may be lost.")) {
+        location.reload();
+      }
+    });
+  }
+
   function wireSettingsBasics() {
+    wireCrossTabWarning();
+    checkStorageHealth();
+    wireDebugPanel();
     const db = loadDB();
     document.querySelectorAll("[data-store-name]").forEach((el) => {
       el.textContent = db.settings.storeName || "Store Inspection";
@@ -947,8 +1479,21 @@
     return score;
   }
 
-  function computeKpis(db) {
-    db = db || loadDB();
+  function wireDebugPanel() {
+    if (sessionStorage.getItem("storeInspect.debug") !== "1") return;
+    let panel = document.getElementById("debugPanel");
+    if (!panel) {
+      panel = document.createElement("div");
+      panel.id = "debugPanel";
+      panel.style.cssText = "position:fixed;bottom:60px;left:8px;right:8px;max-height:120px;overflow:auto;background:#111;color:#9f9;font:11px monospace;padding:8px;z-index:9999;border-radius:8px;opacity:0.92";
+      document.body.appendChild(panel);
+    }
+    const db = loadDB();
+    const log = (db.auditLog || []).slice(0, 5).map((e) => e.action + ":" + (e.detail || "")).join(" | ");
+    panel.textContent = "storage=" + Math.round(storageSizeBytes() / 1024) + "KB · actions=" + (db.actions || []).length + " · log: " + log;
+  }
+
+  function computeKpisRaw(db) {
     const open = db.actions.filter((a) => a.status !== "done");
     const p0p1 = open.filter((a) => a.severity === "P0" || a.severity === "P1");
     const overdue = open.filter((a) => a.deadline && a.deadline < todayISO());
@@ -981,6 +1526,21 @@
     };
   }
 
+  function kpiFingerprint(db) {
+    return [db.actions.length, db.pest.length, db.settings.lastBackupISO, Object.keys(db.daily).length].join("|");
+  }
+
+  function computeKpis(db) {
+    db = db || loadDB();
+    const fp = kpiFingerprint(db);
+    const now = Date.now();
+    if (_kpiCache && _kpiCacheKey === fp && now - _kpiCacheAt < KPI_CACHE_TTL_MS) return _kpiCache;
+    _kpiCache = computeKpisRaw(db);
+    _kpiCacheKey = fp;
+    _kpiCacheAt = now;
+    return _kpiCache;
+  }
+
   function calcDailyStreak(db) {
     let streak = 0;
     for (let i = 0; i < 60; i++) {
@@ -994,14 +1554,15 @@
   }
 
   function weeklySeries(db, n) {
-    const out = [];
-    for (let i = n - 1; i >= 0; i--) {
-      const day = daysAgoISO(i);
-      // find weekly entries near that week — simplify: use exact date match or closest
-      const w = db.weekly[day];
-      out.push({ label: day.slice(5), value: w && w.total != null ? w.total : null });
-    }
-    return out;
+    n = n || 12;
+    const entries = Object.values(db.weekly || {})
+      .filter((w) => w && w.date)
+      .sort((a, b) => (a.date || "").localeCompare(b.date || ""))
+      .slice(-n);
+    return entries.map((w) => ({
+      label: (w.date || "").slice(5),
+      value: w.total != null ? w.total : null,
+    }));
   }
 
   function dailyCompletionSeries(db, n) {
@@ -1076,6 +1637,25 @@
     db.specialty = db.specialty || {};
     db.specialty[auditId] = db.specialty[auditId] || {};
     return db.specialty[auditId][sessionKey] || null;
+  }
+
+  function specialtySessionIncomplete(state, audit) {
+    if (!state || !audit) return false;
+    const ids = [];
+    audit.sections.forEach((sec) => sec.items.forEach((_, i) => ids.push(sec.id + "_" + i)));
+    return countAnswered(state.items || {}, ids) < ids.length;
+  }
+
+  function resolveSpecialtySessionKey(auditId, audit) {
+    const date = todayISO();
+    const sameDayKeys = listSpecialtySessions(auditId)
+      .filter((k) => k.startsWith(date + "_"))
+      .sort();
+    for (let i = sameDayKeys.length - 1; i >= 0; i--) {
+      const s = getSpecialty(auditId, sameDayKeys[i]);
+      if (specialtySessionIncomplete(s, audit)) return sameDayKeys[i];
+    }
+    return date + "_" + (sameDayKeys.length + 1);
   }
 
   function saveSpecialty(auditId, sessionKey, state) {
@@ -1193,18 +1773,83 @@
     return lines.join("\n");
   }
 
-  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
-    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  function globalSearch(query, limit) {
+    query = (query || "").trim().toLowerCase();
+    limit = limit || 40;
+    if (!query || query.length < 2) return [];
+    const db = loadDB();
+    const out = [];
+    function push(type, id, title, meta, href) {
+      if (out.length >= limit) return;
+      out.push({ type, id, title, meta, href });
+    }
+    (db.actions || []).forEach((a) => {
+      const hay = [a.problem, a.location, a.action, a.owner, a.severity].join(" ").toLowerCase();
+      if (hay.includes(query)) push("action", a.id, a.problem || "(action)", (a.severity || "") + " · " + (a.location || ""), "./actions.html");
+    });
+    (db.pest || []).forEach((p) => {
+      const hay = [p.what, p.zone, p.location, p.kind].join(" ").toLowerCase();
+      if (hay.includes(query)) push("pest", p.id, (p.kind || "pest") + ": " + (p.what || ""), (p.date || "") + " · " + (p.zone || ""), "./pest.html");
+    });
+    (db.deadStock || []).forEach((r) => {
+      const hay = [r.product, r.location, r.condition, r.decision].join(" ").toLowerCase();
+      if (hay.includes(query)) push("deadstock", r.id, r.product || "(item)", (r.decision || "") + " · Rs " + Math.round((Number(r.qty) || 0) * (Number(r.unitCost) || 0)), "./deadstock.html");
+    });
+    Object.keys(db.daily || {}).forEach((day) => {
+      if (day.includes(query)) push("daily", day, "Daily " + day, (db.daily[day].progress || 0) + "%", "./daily.html");
+    });
+    return out;
   }
+
+  function buildComplianceReportData(db) {
+    db = db || loadDB();
+    const k = computeKpis(db);
+    const open = (db.actions || []).filter((a) => a.status !== "done");
+    const weeklies = Object.values(db.weekly || {}).sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+    const masters = Object.values(db.master || {}).sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+    return {
+      generatedAt: new Date().toISOString(),
+      storeName: db.settings.storeName || "Store",
+      storeId: db.settings.storeId || "",
+      organizationId: db.settings.organizationId || "",
+      periodLabel: todayISO(),
+      kpis: k,
+      weeklyTrend: weeklySeries(db, 8),
+      pestHeatmap: pestHeatmap(db, 30).filter((x) => x.value > 0),
+      openActions: open.slice(0, 25),
+      lastWeekly: weeklies[0] || null,
+      lastMaster: masters[0] || null,
+      summaryText: buildTextSummary(db),
+    };
+  }
+
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+    navigator.serviceWorker.register("./sw.js").catch((e) => console.warn("SW register failed", e));
+  }
+
+  window.addEventListener("pagehide", () => flushPendingSave());
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") flushPendingSave();
+  });
 
   window.StoreApp = {
     NOTE_CHIPS,
     STORE_ZONES,
+    BACKUP_FORMAT,
+    BACKUP_VERSION,
+    MIDDAY_IDS,
+    SOURCE_PREFIX,
     todayISO,
     nowTime,
     daysAgoISO,
     loadDB,
     saveDB,
+    saveDBImmediate,
+    flushPendingSave,
+    storageSizeBytes,
+    checkStorageHealth,
+    EventBus,
+    EVENTS,
     uid,
     escapeHtml,
     toast,
@@ -1215,16 +1860,33 @@
     exportTextSummary,
     exportPhotosZip,
     buildTextSummary,
+    buildComplianceReportData,
+    globalSearch,
+    auditLogEntry,
     importJSON,
     requirePin,
+    setManagerPin,
+    ensurePinMigrated,
+    verifyPin,
+    sanitizeForExport,
+    validateImportPayload,
+    markActionDone,
+    reopenAction,
     addAction,
     upsertAction,
+    actionShouldEmitP0Open,
+    isUrgentSeverity,
+    validateWebhookUrl,
+    ensureEntryAgeActions,
+    isEntryAgeBad,
     maybeUpsertFromCheck,
     renderRating,
     createCheckItem,
     countAnswered,
     updateProgress,
     wireSettingsBasics,
+    wireCrossTabWarning,
+    wireDebugPanel,
     renderBottomNav,
     bandMaster,
     bandWeekly,
@@ -1240,12 +1902,15 @@
     compressImageFile,
     savePhotoBlob,
     getPhoto,
+    getPhotoThumb,
+    getPhotoRecord,
     listAllPhotos,
     storeSlug,
     blankInventoryRow,
     ensureInventoryCounts,
     inventoryAccuracy,
     reminderStatus,
+    maybeEmitDailyIncomplete,
     middayIncomplete,
     maybeNotifyMidday,
     listSpecialtySessions,
@@ -1253,6 +1918,8 @@
     saveSpecialty,
     latestSpecialty,
     specialtyDue,
+    specialtySessionIncomplete,
+    resolveSpecialtySessionKey,
     scoreSpecialty,
     specialtySeries,
     dueAuditsSummary,

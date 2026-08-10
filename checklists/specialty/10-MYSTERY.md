@@ -4,7 +4,7 @@
 **Date:** ____________________  **Inspector:** ____________________
 
 **Cadence:** Weekly  
-**Score max:** 20  
+**Score max:** 25  
 
 Owner/manager shops like a stranger — trust, smell, findability.
 
@@ -43,6 +43,12 @@ Rating: PASS · MINOR · MAJOR · CRITICAL · N/A
 - [ ] Food display looks trustworthy  
   Status: ☐ Pass ☐ Minor ☐ Major ☐ Critical ☐ N/A  Notes: __________
 
+- [ ] Can read ingredient/allergen info on sampled food pack  
+  Status: ☐ Pass ☐ Minor ☐ Major ☐ Critical ☐ N/A  Notes: __________
+
+- [ ] Bulk food area looks hygienic enough to buy from  
+  Status: ☐ Pass ☐ Minor ☐ Major ☐ Critical ☐ N/A  Notes: __________
+
 ## Trust verdict
 *Walk cue: Be honest*
 
@@ -58,13 +64,18 @@ Rating: PASS · MINOR · MAJOR · CRITICAL · N/A
 - [ ] Overall impression professionally managed  
   Status: ☐ Pass ☐ Minor ☐ Major ☐ Critical ☐ N/A  Notes: __________
 
+- [ ] Would trust pooja oils/ghee quality from packaging  
+  Status: ☐ Pass ☐ Minor ☐ Major ☐ Critical ☐ N/A  Notes: __________
+
+- [ ] Queue acceptable; staff not eating at counter  
+  Status: ☐ Pass ☐ Minor ☐ Major ☐ Critical ☐ N/A  Notes: __________
+
 ## Score
-Estimated score: _____ / 20
+Estimated score: _____ / 25
 
 ## Actions from this audit
 | Problem | Sev | Owner | Deadline |
 |---------|-----|-------|----------|
-| | | | |
 | | | | |
 
 **Inspector sign:** ______________

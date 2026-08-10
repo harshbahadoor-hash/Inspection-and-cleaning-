@@ -1,0 +1,17 @@
+{
+  "name": "store-inspection-tablet",
+  "version": "6.0.0",
+  "private": true,
+  "description": "Offline-first store inspection PWA — build, test, schema pipeline",
+  "type": "module",
+  "scripts": {
+    "build:schema": "node scripts/build-checklists.mjs",
+    "build:sw": "node scripts/inject-sw-version.mjs",
+    "build:csp": "node scripts/inject-csp.mjs",
+    "build": "npm run build:schema && npm run build:sw && npm run build:csp",
+    "dev": "npx --yes live-server tablet --port=8080 --watch=tablet --ignore=tablet/src,node_modules",
+    "test": "node --test tests/unit/*.test.js",
+    "lint": "node scripts/lint-check.mjs",
+    "package": "npm run build && bash scripts/package-tablet.sh"
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "id": "waste",
+  "name": "Waste & outdoor corner",
+  "cadence": "Weekly",
+  "cadenceDays": 7,
+  "scoreMax": 25,
+  "description": "Corner wind + rubbish = pest invitation.",
+  "sections": [
+    {
+      "id": "inside",
+      "title": "Inside waste",
+      "cue": "Bin walk",
+      "items": [
+        "Bins available and not overflowing",
+        "Food waste bagged and not left overnight indoors",
+        "Cardboard crushed/stored in carton bay",
+        "Broken products separated from general rubbish",
+        "No waste mixed into merchandise areas"
+      ]
+    },
+    {
+      "id": "outside",
+      "title": "Outside / corner",
+      "cue": "Stand on pavement",
+      "items": [
+        "Pavement strip outside entrance reasonably clean",
+        "No stagnant water",
+        "External bins/lids controlled",
+        "No cardboard left outside overnight",
+        "No obvious rodent harbourage at walls",
+        "Drain gratings clear (pest + smell)",
+        "Grease/oil waste from pooja section separated",
+        "No burning rubbish outside shop"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "id": "cashpos",
+  "name": "Cash, till & POS",
+  "cadence": "Weekly",
+  "cadenceDays": 7,
+  "icon": "💳",
+  "scoreMax": 15,
+  "description": "Till reconciliation, float, card terminal hygiene, checkout blind spots.",
+  "sections": [
+    {
+      "id": "till",
+      "title": "Till & cash",
+      "cue": "Checkout close review",
+      "items": [
+        "Daily till reconciliation process followed",
+        "Cash float secured; excess to safe/bank routine",
+        "No unexplained variances ignored this week",
+        "Receipt paper stocked; printer working",
+        "Refunds/exchanges logged per shop rule"
+      ]
+    },
+    {
+      "id": "pos",
+      "title": "POS & hygiene",
+      "cue": "Counter customer view",
+      "items": [
+        "Card terminal clean and working",
+        "Checkout counter wipe-down regular",
+        "Queue area clear; no blind spot for shrinkage",
+        "High-value items (saffron/sandalwood) secured if applicable",
+        "Staff not eating or using phone at food counter"
+      ]
+    }
+  ]
+}

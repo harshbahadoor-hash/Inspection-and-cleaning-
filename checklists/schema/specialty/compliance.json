@@ -1,0 +1,35 @@
+{
+  "id": "compliance",
+  "name": "Licences & legal display",
+  "cadence": "Monthly",
+  "cadenceDays": 30,
+  "icon": "📋",
+  "scoreMax": 15,
+  "description": "Trade licence, FSSAI, weights certificate — visible and current.",
+  "sections": [
+    {
+      "id": "display",
+      "title": "Display",
+      "cue": "Licence wall / counter",
+      "items": [
+        "Trade/shop licence displayed and readable",
+        "FSSAI/food licence displayed (if applicable)",
+        "Weights & measures certificate displayed (if applicable)",
+        "Licences not covered by stock or posters",
+        "Renewal dates known; none expired"
+      ]
+    },
+    {
+      "id": "records",
+      "title": "Records",
+      "cue": "Office / manager file",
+      "items": [
+        "Copies of licences filed safely",
+        "Pest control contract summary accessible to staff",
+        "Insurance document on file (if applicable)",
+        "GST/tax display if required by local rules",
+        "Owner knows who renews each licence"
+      ]
+    }
+  ]
+}

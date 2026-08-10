@@ -42,6 +42,10 @@ Check these before anything else.
 | Staff can move safely through backroom | ☐ | ☐ | ☐ | ☐ | |
 | Customer walkways sufficiently clear | ☐ | ☐ | ☐ | ☐ | |
 | Heavy stock stored safely | ☐ | ☐ | ☐ | ☐ | |
+| Fire extinguisher pressure gauge in green / service current | ☐ | ☐ | ☐ | ☐ | |
+| Smoke detector or fire alarm visually OK | ☐ | ☐ | ☐ | ☐ | |
+| Emergency contact numbers posted | ☐ | ☐ | ☐ | ☐ | |
+| First aid kit stocked and accessible | ☐ | ☐ | ☐ | ☐ | |
 
 ### Critical findings
 If any Critical exists: **Stop → isolate the area/product → inform manager → correct immediately.**
@@ -239,6 +243,15 @@ Inspect every rack, not just the visible front.
 - ☐ No water damage  
 - ☐ Labels readable  
 - ☐ Dates visible where applicable  
+
+### Bulk & loose food (if sold)
+- ☐ Dedicated scoop per bulk product  
+- ☐ Scoops stored hygienically; not left in product  
+- ☐ Lids on bulk bins when not serving  
+- ☐ No hand dipping into bulk food  
+- ☐ Bulk bins off floor; spillage cleaned same day  
+- ☐ No cross-contamination between bulk bins  
+- ☐ Bulk area looks trustworthy to a customer  
 
 **Food section rating:** ☐ Pass ☐ Minor ☐ Major ☐ Critical  
 
@@ -627,8 +640,13 @@ Ask randomly selected staff:
 | 5 | Where does new delivery stock go? | | ☐ |
 | 6 | How do you rotate food? | | ☐ |
 | 7 | Can you put boxes in the customer aisle temporarily? | | ☐ |
+| 8 | Bulk food scoop hygiene after customer use? | | ☐ |
+| 9 | Fridge off overnight — what do you do? | | ☐ |
+| 10 | Where is the fire extinguisher? | | ☐ |
+| 11 | Near-expiry food (≤7 days) — markdown or remove? | | ☐ |
+| 12 | Can mouse-damaged pooja food/prasad packs be sold? (expect No) | | ☐ |
 
-Expected for Q7: **No.**  
+Expected for Q7 and Q12: **No.**  
 Staff names tested: __________________________________________
 
 ---
@@ -700,6 +718,10 @@ Last question is particularly important.
 - ☐ No random boxes  
 - ☐ Prices visible  
 - ☐ Seasonal products clearly identified  
+- ☐ Loose camphor/wicks/kumkum in lidded trays (not mixed on floor)  
+- ☐ Loose incense stick bins covered  
+- ☐ Kumkum/sindoor spills cleaned (slip hazard)  
+- ☐ Ghee/clarified butter away from heat sources  
 
 **Pooja notes:** _____________________________________________
 
@@ -734,6 +756,10 @@ One of the cleanest areas in the entire shop.
 - ☐ No food debris  
 - ☐ Queue area clear  
 - ☐ Customers can approach checkout easily  
+- ☐ Till reconciliation process followed  
+- ☐ Card terminal clean and working  
+- ☐ High-value items secured if applicable (saffron/sandalwood)  
+- ☐ No blind spot for shrinkage at checkout  
 
 ---
 
@@ -965,6 +991,10 @@ Does the store maintain:
 - ☐ Stock counts  
 - ☐ Staff training records  
 - ☐ Maintenance records  
+- ☐ Trade/shop licence copy on file  
+- ☐ FSSAI/food licence copy on file (if applicable)  
+- ☐ Weights & measures certificate on file (if applicable)  
+- ☐ Licence renewal dates tracked  
 
 ---
 
@@ -1123,6 +1153,56 @@ ______________________________________________________________
 ______________________________________________________________  
 
 Those issues become your highest-priority **prevention** tasks.
+
+---
+
+## 51. SUPPLEMENTARY — BULK FOOD & LOOSE GOODS (deep)
+
+*Optional monthly deep dive — feeds Action Register; not part of /75 score.*
+
+- ☐ Scoops dedicated per product · washed weekly minimum  
+- ☐ Lids on when not in use · bins off floor  
+- ☐ No cross-contamination · spillage same-day clean  
+- ☐ Insect-proof covers on sweet/snack bins if applicable  
+- ☐ Labels show product + price · area trustworthy  
+
+---
+
+## 52. SUPPLEMENTARY — REGULATORY & LEGAL DISPLAY
+
+- ☐ Trade licence displayed and current  
+- ☐ FSSAI/food licence displayed (if applicable)  
+- ☐ Weights & measures certificate (if applicable)  
+- ☐ Pest contract summary accessible · insurance on file  
+- ☐ Owner knows renewal dates and responsible person  
+
+---
+
+## 53. SUPPLEMENTARY — FIRE & EMERGENCY PREPAREDNESS
+
+- ☐ Extinguisher serviced · gauge green  
+- ☐ Smoke/heat detector OK · exit signage visible  
+- ☐ Evacuation plan posted or briefed · assembly point known  
+- ☐ Emergency contacts posted · staff know fire brigade call  
+- ☐ First aid kit stocked · burns guidance near pooja oils if needed  
+
+---
+
+## 54. SUPPLEMENTARY — FRESH & PERISHABLE POOJA ITEMS (if sold)
+
+- ☐ Flowers/garlands fresh · coconuts not mouldy  
+- ☐ Perishables not on display too long without refresh  
+- ☐ Spoilage removed same day · separate from dry incense  
+- ☐ No flies on fresh items · daily refresh rule documented  
+
+---
+
+## 55. SUPPLEMENTARY — CASH, SECURITY & SHRINKAGE
+
+- ☐ Till reconciliation documented · variances investigated  
+- ☐ CCTV working if installed · high-value items secured  
+- ☐ Returns process documented · supplier credits filed  
+- ☐ Checkout blind spots minimised · refunds logged  
 
 ---
 

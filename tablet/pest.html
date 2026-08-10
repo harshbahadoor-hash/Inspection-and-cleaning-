@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https:; worker-src 'self'; manifest-src 'self';" />
   <meta name="theme-color" content="#0b3d2e" />
   <title>Pest Log</title>
   <link rel="manifest" href="./manifest.json" />
@@ -94,10 +95,11 @@
     </section>
   </main>
   <script src="./app.js"></script>
+  <script src="./alerts.js"></script>
+  <script src="./boot.js"></script>
   <script>
     const App = StoreApp;
-    App.wireSettingsBasics();
-    App.renderBottomNav("pest");
+    StoreBoot.bootPage(App, { nav: "pest" });
     let photoIds = [];
 
     function fillZones(sel, current) {
@@ -207,21 +209,11 @@
           const item = db2.pest.find(x => x.id === s.id);
           if (item) item.status = "sealed";
           App.saveDB(db2);
+          App.ensureEntryAgeActions(db2);
           render();
         };
         card.appendChild(h); card.appendChild(p); card.appendChild(t); card.appendChild(perm); card.appendChild(btn);
         eList.appendChild(card);
-        if (ageBad) {
-          App.upsertAction({
-            sourceId: "entry-age:" + s.id,
-            problem: "High-risk pest entry open >7 days: " + s.type,
-            severity: "P1",
-            location: (s.zone ? s.zone + " · " : "") + (s.location || ""),
-            action: s.perm || "Complete permanent seal",
-            owner: "Manager",
-            deadline: App.todayISO(),
-          });
-        }
       });
       const st = document.getElementById("stationList");
       st.innerHTML = "";
@@ -242,11 +234,12 @@
       if (!zone) { App.toast("Zone required"); return; }
       const what = document.getElementById("what").value;
       const location = loc ? (zone + " · " + loc) : zone;
+      const rowId = App.uid();
       const row = {
-        id: App.uid(), kind: "sighting", date: App.todayISO(),
+        id: rowId, kind: "sighting", date: App.todayISO(),
         what, zone, location, seenBy: document.getElementById("seenBy").value.trim(),
         action: document.getElementById("act").value.trim(), photoIds: photoIds.slice(),
-        sourceId: "pest:" + App.uid(),
+        sourceId: App.SOURCE_PREFIX.pest + "sighting:" + rowId,
       };
       const db = App.loadDB();
       db.pest.unshift(row);
@@ -260,6 +253,13 @@
         owner: row.seenBy || "Manager",
         deadline: App.todayISO(),
         photoIds: row.photoIds,
+      });
+      App.EventBus.emit(App.EVENTS.PEST_SIGHTING, {
+        sightingId: rowId,
+        what,
+        zone,
+        location,
+        seenBy: row.seenBy,
       });
       photoIds = [];
       renderThumbs();
@@ -294,6 +294,7 @@
         deadline: App.todayISO(),
       });
       App.toast("Entry logged");
+      App.ensureEntryAgeActions(db);
       render();
     };
 
@@ -324,6 +325,7 @@
       render();
     };
 
+    App.ensureEntryAgeActions();
     render();
   </script>
 </body>

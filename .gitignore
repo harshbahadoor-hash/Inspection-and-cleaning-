@@ -1,0 +1,4 @@
+node_modules/
+tablet/dist/
+*.log
+.DS_Store

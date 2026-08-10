@@ -1,0 +1,47 @@
+{
+  "id": "bulkfood",
+  "name": "Bulk & loose food hygiene",
+  "cadence": "Weekly",
+  "cadenceDays": 7,
+  "icon": "🥣",
+  "scoreMax": 20,
+  "description": "Scoops, lids, bins, spill, cross-contamination — highest food-trust gap for corner shops.",
+  "sections": [
+    {
+      "id": "scoop",
+      "title": "Scoops & handling",
+      "cue": "Bulk bins",
+      "items": [
+        "Dedicated scoop per product (no sharing between bins)",
+        "Scoops stored hygienically when not in use",
+        "Scoops washed/sanitised this week",
+        "No hand dipping into bulk product",
+        "Staff know scoop hygiene after customer use"
+      ]
+    },
+    {
+      "id": "bins",
+      "title": "Bins & lids",
+      "cue": "Walk all bulk bins",
+      "items": [
+        "Lids on when not actively serving",
+        "Bins off floor on clean stands/shelves",
+        "No cross-contamination between adjacent bins",
+        "Spillage cleaned same day",
+        "Labels show product name and price"
+      ]
+    },
+    {
+      "id": "hygiene",
+      "title": "Cleanliness & pests",
+      "cue": "Under and around bins",
+      "items": [
+        "High-turnover bins cleaned weekly minimum",
+        "Insect-proof covers on sweet/snack bins if applicable",
+        "No product scattered on floor below bins",
+        "No strong rancid smell from bulk oils/nuts",
+        "Bulk area looks trustworthy to a customer"
+      ]
+    }
+  ]
+}

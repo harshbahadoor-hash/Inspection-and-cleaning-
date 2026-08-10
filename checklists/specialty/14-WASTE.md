@@ -4,7 +4,7 @@
 **Date:** ____________________  **Inspector:** ____________________
 
 **Cadence:** Weekly  
-**Score max:** 20  
+**Score max:** 25  
 
 Corner wind + rubbish = pest invitation.
 
@@ -46,13 +46,21 @@ Rating: PASS · MINOR · MAJOR · CRITICAL · N/A
 - [ ] No obvious rodent harbourage at walls  
   Status: ☐ Pass ☐ Minor ☐ Major ☐ Critical ☐ N/A  Notes: __________
 
+- [ ] Drain gratings clear (pest + smell)  
+  Status: ☐ Pass ☐ Minor ☐ Major ☐ Critical ☐ N/A  Notes: __________
+
+- [ ] Grease/oil waste from pooja section separated  
+  Status: ☐ Pass ☐ Minor ☐ Major ☐ Critical ☐ N/A  Notes: __________
+
+- [ ] No burning rubbish outside shop  
+  Status: ☐ Pass ☐ Minor ☐ Major ☐ Critical ☐ N/A  Notes: __________
+
 ## Score
-Estimated score: _____ / 20
+Estimated score: _____ / 25
 
 ## Actions from this audit
 | Problem | Sev | Owner | Deadline |
 |---------|-----|-------|----------|
-| | | | |
 | | | | |
 
 **Inspector sign:** ______________

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https:; worker-src 'self'; manifest-src 'self';" />
+  <title>Compliance Report</title>
+  <link rel="stylesheet" href="./app.css" />
+  <style>
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff; color: #000; }
+      .card { box-shadow: none; border: 1px solid #ccc; break-inside: avoid; }
+    }
+    .report-header { border-bottom: 2px solid #0b3d2e; padding-bottom: 12px; margin-bottom: 16px; }
+    .report-meta { color: #444; font-size: 14px; }
+    table.report { width: 100%; border-collapse: collapse; font-size: 13px; }
+    table.report th, table.report td { border: 1px solid #ddd; padding: 6px 8px; text-align: left; }
+    table.report th { background: #f4f4f4; }
+  </style>
+</head>
+<body>
+  <header class="app-header no-print">
+    <div>
+      <h1>Compliance report</h1>
+      <div class="sub"><span data-store-name>Store</span> · Print / PDF</div>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="card no-print">
+      <p class="hint">Generates a landlord / FSSAI / insurer-ready summary from tablet data. Use Print → Save as PDF.</p>
+      <button class="btn btn-primary" id="btnPrint" type="button" style="width:100%">Print / Save PDF</button>
+    </div>
+    <div id="report"></div>
+  </main>
+  <script src="./app.js"></script>
+  <script src="./boot.js"></script>
+  <script>
+    const App = StoreApp;
+    StoreBoot.bootPage(App, { nav: "more" });
+
+    function render() {
+      const r = App.buildComplianceReportData();
+      const host = document.getElementById("report");
+      host.innerHTML = "";
+      const head = document.createElement("div");
+      head.className = "card report-header";
+      head.innerHTML = "<h2 style='margin:0 0 8px'>Store Compliance Report</h2>";
+      const meta = document.createElement("p");
+      meta.className = "report-meta";
+      meta.textContent = r.storeName + " · ID " + (r.storeId || "—") + " · Generated " + r.generatedAt.slice(0, 16).replace("T", " ");
+      head.appendChild(meta);
+      host.appendChild(head);
+
+      const kpi = document.createElement("div");
+      kpi.className = "card";
+      kpi.innerHTML = "<h3>KPI snapshot</h3>";
+      const kp = document.createElement("p");
+      kp.textContent = "Open P0/P1: " + r.kpis.p0p1 + " · Overdue: " + r.kpis.overdue + " · Daily today: " + r.kpis.dailyProgress + "% · Pest 7d: " + r.kpis.pest7;
+      kpi.appendChild(kp);
+      host.appendChild(kpi);
+
+      if (r.lastWeekly) {
+        const w = document.createElement("div");
+        w.className = "card";
+        w.innerHTML = "<h3>Last weekly</h3><p>" + (r.lastWeekly.date || "") + " · Score " + r.lastWeekly.total + "/35 · " + App.bandWeekly(r.lastWeekly.total) + "</p>";
+        host.appendChild(w);
+      }
+      if (r.lastMaster) {
+        const m = document.createElement("div");
+        m.className = "card";
+        m.innerHTML = "<h3>Last master</h3><p>" + (r.lastMaster.date || "") + " · Score " + r.lastMaster.total + "/75 · " + App.bandMaster(r.lastMaster.total) + "</p>";
+        host.appendChild(m);
+      }
+
+      const heat = document.createElement("div");
+      heat.className = "card";
+      heat.innerHTML = "<h3>Pest heatmap (30 days)</h3>";
+      if (r.pestHeatmap.length) {
+        const ul = document.createElement("ul");
+        r.pestHeatmap.forEach((h) => {
+          const li = document.createElement("li");
+          li.textContent = h.label + ": " + h.value;
+          ul.appendChild(li);
+        });
+        heat.appendChild(ul);
+      } else {
+        heat.innerHTML += "<p class='hint'>No sightings in period</p>";
+      }
+      host.appendChild(heat);
+
+      const act = document.createElement("div");
+      act.className = "card";
+      act.innerHTML = "<h3>Open actions</h3>";
+      const table = document.createElement("table");
+      table.className = "report";
+      table.innerHTML = "<thead><tr><th>Sev</th><th>Problem</th><th>Location</th><th>Due</th></tr></thead>";
+      const tbody = document.createElement("tbody");
+      r.openActions.forEach((a) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = "<td></td><td></td><td></td><td></td>";
+        tr.children[0].textContent = a.severity || "";
+        tr.children[1].textContent = a.problem || "";
+        tr.children[2].textContent = a.location || "";
+        tr.children[3].textContent = a.deadline || "";
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody);
+      act.appendChild(table);
+      host.appendChild(act);
+
+      const sum = document.createElement("div");
+      sum.className = "card";
+      sum.innerHTML = "<h3>Executive summary</h3><pre style='white-space:pre-wrap;font-size:12px;margin:0'></pre>";
+      sum.querySelector("pre").textContent = r.summaryText;
+      host.appendChild(sum);
+    }
+
+    document.getElementById("btnPrint").onclick = () => window.print();
+    render();
+  </script>
+</body>
+</html>

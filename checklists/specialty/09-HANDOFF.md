@@ -4,7 +4,7 @@
 **Date:** ____________________  **Inspector:** ____________________
 
 **Cadence:** Every shift change  
-**Score max:** 15  
+**Score max:** 20  
 
 Outgoing shift leaves the shop walkable and explained.
 
@@ -28,6 +28,9 @@ Rating: PASS · MINOR · MAJOR · CRITICAL · N/A
 - [ ] Known P0 issues told to incoming staff  
   Status: ☐ Pass ☐ Minor ☐ Major ☐ Critical ☐ N/A  Notes: __________
 
+- [ ] Bulk food bins state handed over (lids, spills)  
+  Status: ☐ Pass ☐ Minor ☐ Major ☐ Critical ☐ N/A  Notes: __________
+
 ## Information
 *Walk cue: 2-minute brief*
 
@@ -46,13 +49,18 @@ Rating: PASS · MINOR · MAJOR · CRITICAL · N/A
 - [ ] Daily checklist progress marked for the shift  
   Status: ☐ Pass ☐ Minor ☐ Major ☐ Critical ☐ N/A  Notes: __________
 
+- [ ] Fridge alarm/power issue reported if any  
+  Status: ☐ Pass ☐ Minor ☐ Major ☐ Critical ☐ N/A  Notes: __________
+
+- [ ] Returns waiting for supplier noted  
+  Status: ☐ Pass ☐ Minor ☐ Major ☐ Critical ☐ N/A  Notes: __________
+
 ## Score
-Estimated score: _____ / 15
+Estimated score: _____ / 20
 
 ## Actions from this audit
 | Problem | Sev | Owner | Deadline |
 |---------|-----|-------|----------|
-| | | | |
 | | | | |
 
 **Inspector sign:** ______________

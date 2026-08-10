@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https:; worker-src 'self'; manifest-src 'self';" />
   <meta name="theme-color" content="#0b3d2e" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>More · Store Inspection</title>
@@ -19,15 +20,18 @@
   </header>
   <main class="wrap">
     <div class="grid cols-2">
-      <a class="home-tile danger" href="./audits.html"><strong>Specialty audits hub</strong><span>12 audits · due badges · runner</span></a>
+      <a class="home-tile danger" href="./audits.html"><strong>Specialty audits hub</strong><span>18 audits · due badges · runner</span></a>
       <a class="home-tile accent" href="./weekly.html"><strong>Weekly inspection</strong><span>Score /35 · staff knowledge</span></a>
       <a class="home-tile warn" href="./master.html"><strong>Master audit</strong><span>Recovery /75</span></a>
-      <a class="home-tile" href="./quiz.html"><strong>Staff quiz</strong><span>7 questions · pass/retrain</span></a>
+      <a class="home-tile" href="./quiz.html"><strong>Staff quiz</strong><span>15 questions · pass/retrain</span></a>
       <a class="home-tile" href="./spotcheck.html"><strong>Spot-check randomizer</strong><span>Surprise zone walk</span></a>
       <a class="home-tile" href="./deadstock.html"><strong>Dead stock</strong><span>KEEP / CLEARANCE / DISPOSE</span></a>
       <a class="home-tile" href="./disposal.html"><strong>Food disposal log</strong><span>Write-offs with witness</span></a>
       <a class="home-tile" href="./scorecard.html"><strong>Owner scorecard</strong><span>Monthly KPIs</span></a>
       <a class="home-tile" href="./analytics.html"><strong>Analytics</strong><span>Charts & trends</span></a>
+      <a class="home-tile warn" href="./alerts.html"><strong>Alerts & webhooks</strong><span>P0 push · WhatsApp · outbox</span></a>
+      <a class="home-tile" href="./report.html"><strong>Compliance report</strong><span>Print PDF for landlord/FSSAI</span></a>
+      <a class="home-tile" href="./search.html"><strong>Search</strong><span>Actions · pest · dead stock</span></a>
       <a class="home-tile" href="./help.html"><strong>Help / SOPs</strong><span>How to use on tablet</span></a>
       <a class="home-tile" href="./index.html"><strong>Settings / backup</strong><span>PIN · import · export</span></a>
     </div>

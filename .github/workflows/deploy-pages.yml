@@ -5,6 +5,12 @@ on:
     branches: [main]
     paths:
       - "tablet/**"
+      - "checklists/schema/**"
+      - "scripts/build-checklists.mjs"
+      - "scripts/inject-sw-version.mjs"
+      - "scripts/inject-csp.mjs"
+      - "package.json"
+      - "package-lock.json"
       - ".github/workflows/deploy-pages.yml"
   workflow_dispatch:
 
@@ -27,12 +33,19 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Build (schema + SW hash + CSP)
+        run: npm run build
+
       - name: Prepare Pages artifact
         run: |
           mkdir -p _site
           cp -R tablet/. _site/
           touch _site/.nojekyll
-          # Helpful landing note for browsers
           cp deploy/DEPLOY.md _site/DEPLOY.md 2>/dev/null || true
 
       - name: Setup Pages

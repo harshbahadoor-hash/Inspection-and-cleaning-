@@ -4,7 +4,7 @@
 **Date:** ____________________  **Inspector:** ____________________
 
 **Cadence:** Weekly  
-**Score max:** 25  
+**Score max:** 30  
 
 Camphor, incense, oils, ghee, lamps — fire, slip, and food-contamination risks.
 
@@ -19,6 +19,9 @@ Rating: PASS · MINOR · MAJOR · CRITICAL · N/A
 - [ ] Oils/ghee sealed and upright; no active leaks  
   Status: ☐ Pass ☐ Minor ☐ Major ☐ Critical ☐ N/A  Notes: __________
 
+- [ ] Ghee/clarified butter away from heat sources  
+  Status: ☐ Pass ☐ Minor ☐ Major ☐ Critical ☐ N/A  Notes: __________
+
 - [ ] Oil spills cleaned (slip + pest attractant)  
   Status: ☐ Pass ☐ Minor ☐ Major ☐ Critical ☐ N/A  Notes: __________
 
@@ -26,6 +29,9 @@ Rating: PASS · MINOR · MAJOR · CRITICAL · N/A
   Status: ☐ Pass ☐ Minor ☐ Major ☐ Critical ☐ N/A  Notes: __________
 
 - [ ] No open-flame demo near combustible stock  
+  Status: ☐ Pass ☐ Minor ☐ Major ☐ Critical ☐ N/A  Notes: __________
+
+- [ ] Loose camphor in metal/glass container, not cardboard on floor  
   Status: ☐ Pass ☐ Minor ☐ Major ☐ Critical ☐ N/A  Notes: __________
 
 ## Fire readiness
@@ -46,6 +52,9 @@ Rating: PASS · MINOR · MAJOR · CRITICAL · N/A
 - [ ] Festival lamp/diya stock stable (not falling hazard)  
   Status: ☐ Pass ☐ Minor ☐ Major ☐ Critical ☐ N/A  Notes: __________
 
+- [ ] No live diya/agarbatti demo without fire-safe zone  
+  Status: ☐ Pass ☐ Minor ☐ Major ☐ Critical ☐ N/A  Notes: __________
+
 ## Organisation
 *Walk cue: Customer reach*
 
@@ -53,6 +62,9 @@ Rating: PASS · MINOR · MAJOR · CRITICAL · N/A
   Status: ☐ Pass ☐ Minor ☐ Major ☐ Critical ☐ N/A  Notes: __________
 
 - [ ] Small items contained (not spilled in aisle)  
+  Status: ☐ Pass ☐ Minor ☐ Major ☐ Critical ☐ N/A  Notes: __________
+
+- [ ] Loose incense stick bins have cover  
   Status: ☐ Pass ☐ Minor ☐ Major ☐ Critical ☐ N/A  Notes: __________
 
 - [ ] Damaged/leaking packs removed from sale  
@@ -64,13 +76,15 @@ Rating: PASS · MINOR · MAJOR · CRITICAL · N/A
 - [ ] Dust not excessive on front facings  
   Status: ☐ Pass ☐ Minor ☐ Major ☐ Critical ☐ N/A  Notes: __________
 
+- [ ] Kumkum/sindoor spills cleaned (slip hazard)  
+  Status: ☐ Pass ☐ Minor ☐ Major ☐ Critical ☐ N/A  Notes: __________
+
 ## Score
-Estimated score: _____ / 25
+Estimated score: _____ / 30
 
 ## Actions from this audit
 | Problem | Sev | Owner | Deadline |
 |---------|-----|-------|----------|
-| | | | |
 | | | | |
 
 **Inspector sign:** ______________

@@ -100,6 +100,8 @@ When the shop is this bad, aesthetics come last.
 6. Mouse / insect sighting → report same day.  
 7. New stock never goes in front of older food stock.  
 8. Rubbish out before closing.  
+9. Never leave scoops inside bulk food bins — wash and store separately.  
+10. Licences and expiry dates must stay visible — do not cover with stock.  
 
 ---
 

@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https:; worker-src 'self'; manifest-src 'self';" />
   <meta name="theme-color" content="#0b3d2e" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>Staff Quiz</title>
@@ -13,7 +14,7 @@
   <header class="app-header">
     <div>
       <h1>Staff knowledge quiz</h1>
-      <div class="sub"><span data-store-name>Store</span> · 7 questions</div>
+      <div class="sub"><span data-store-name>Store</span> · <span id="qCount">15</span> questions</div>
     </div>
     <div class="save-pill saved">Quiz</div>
   </header>
@@ -25,7 +26,7 @@
     <div id="quiz"></div>
     <div class="card">
       <div class="stat-row">
-        <div class="stat"><div class="n" id="score">0/7</div><div class="l">Score</div></div>
+        <div class="stat"><div class="n" id="score">0/15</div><div class="l">Score</div></div>
         <div class="stat"><div class="n" id="pct">0%</div><div class="l">Percent</div></div>
         <div class="stat"><div class="n" id="status">—</div><div class="l">Result</div></div>
       </div>
@@ -77,7 +78,50 @@
         options: ["Straight into aisles blocking customers", "Receiving check → assigned location / put-away", "Personal locker", "Quarantine always"],
         answer: 1,
       },
+      {
+        q: "Bulk food scoop hygiene after a customer uses it?",
+        options: ["Leave in bin for next customer", "Wash/sanitize and store separately — never leave in product", "Wipe on apron", "Doesn't matter"],
+        answer: 1,
+      },
+      {
+        q: "Fridge was off overnight — what do you do?",
+        options: ["Sell everything quickly", "Tell manager; isolate unsafe chilled product if temp unknown", "Ignore if cold now", "Move to shelf"],
+        answer: 1,
+      },
+      {
+        q: "Where is the fire extinguisher?",
+        options: ["Don't know", "Can point to location immediately", "In stockroom somewhere", "Outside only"],
+        answer: 1,
+      },
+      {
+        q: "Near-expiry food (≤7 days) — what do you do?",
+        options: ["Hide at back", "Markdown, promote, or remove per manager rule", "Ignore until expired", "Mix with new stock"],
+        answer: 1,
+      },
+      {
+        q: "Can mouse-damaged pooja food / prasad packs be sold?",
+        options: ["Yes if wiped clean", "No — quarantine and report", "Yes on clearance", "Only if customer asks"],
+        answer: 1,
+      },
+      {
+        q: "Wet delivery cartons in monsoon — accept or reject?",
+        options: ["Accept always", "Reject or quarantine wet/damaged; dry area only for food", "Stack in aisle", "Ignore"],
+        answer: 1,
+      },
+      {
+        q: "Strong-smelling pooja oil stored against biscuit packs — OK?",
+        options: ["Yes if sealed", "No — separate odour/food contamination risk", "Only at night", "Yes if cheap biscuits"],
+        answer: 1,
+      },
+      {
+        q: "Where is the first aid kit?",
+        options: ["Don't know", "Can point to location", "At home", "Only manager has one"],
+        answer: 1,
+      },
     ];
+
+    const TOTAL = QUESTIONS.length;
+    document.getElementById("qCount").textContent = TOTAL;
 
     const answers = Array(QUESTIONS.length).fill(null);
     const host = document.getElementById("quiz");
@@ -115,10 +159,10 @@
         answered++;
         if (a === QUESTIONS[i].answer) right++;
       });
-      document.getElementById("score").textContent = right + "/7";
-      const pct = Math.round((right / 7) * 100);
+      document.getElementById("score").textContent = right + "/" + TOTAL;
+      const pct = Math.round((right / TOTAL) * 100);
       document.getElementById("pct").textContent = pct + "%";
-      document.getElementById("status").textContent = answered < 7 ? "In progress" : pct >= 85 ? "PASS" : "RETRAIN";
+      document.getElementById("status").textContent = answered < TOTAL ? "In progress" : pct >= 85 ? "PASS" : "RETRAIN";
       return { right, pct, answered };
     }
 
@@ -126,7 +170,7 @@
       const staff = document.getElementById("staff").value.trim();
       if (!staff) { App.toast("Enter staff name"); return; }
       const s = score();
-      if (s.answered < 7) { App.toast("Answer all 7 questions"); return; }
+      if (s.answered < TOTAL) { App.toast("Answer all " + TOTAL + " questions"); return; }
       const db = App.loadDB();
       db.quizzes = db.quizzes || {};
       const key = App.todayISO() + "_" + App.uid();

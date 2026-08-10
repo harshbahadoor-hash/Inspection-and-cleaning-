@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https:; worker-src 'self'; manifest-src 'self';" />
   <meta name="theme-color" content="#0b3d2e" />
   <title>Dead Stock</title>
   <link rel="manifest" href="./manifest.json" />
@@ -89,19 +90,34 @@
         const meta = document.createElement("p"); meta.className = "hint";
         meta.textContent = `${r.location || ""} · Qty ${r.qty} · Rs ${Math.round((Number(r.qty)||0)*(Number(r.unitCost)||0))} · ${r.moved ? "MOVED" : "NOT MOVED"}`;
         const cond = document.createElement("p"); cond.textContent = r.condition || "";
-        const dec = document.createElement("p"); dec.innerHTML = "<strong></strong>";
-        dec.querySelector("strong").textContent = r.decision;
+        let decision = r.decision;
+        let warn = null;
+        if (unsafeCondition(r.condition, decision)) {
+          decision = "QUARANTINE";
+          if (r.decision === "CLEARANCE") {
+            warn = document.createElement("p");
+            warn.className = "hint";
+            warn.style.color = "#b45309";
+            warn.textContent = "CLEARANCE blocked — unsafe condition; treat as QUARANTINE";
+          }
+        }
+        const dec = document.createElement("p");
+        const decStrong = document.createElement("strong");
+        decStrong.textContent = decision;
+        dec.appendChild(decStrong);
         const del = document.createElement("button");
         del.className = "btn btn-danger btn-small";
         del.textContent = "Delete";
-        del.onclick = () => {
-          if (!App.requirePin("Delete dead-stock line")) return;
+        del.onclick = async () => {
+          if (!(await App.requirePin("Delete dead-stock line"))) return;
           const db2 = App.loadDB();
           db2.deadStock = (db2.deadStock || []).filter(x => x.id !== r.id);
           App.saveDB(db2);
           render();
         };
-        card.appendChild(strong); card.appendChild(meta); card.appendChild(cond); card.appendChild(dec); card.appendChild(del);
+        card.appendChild(strong); card.appendChild(meta); card.appendChild(cond);
+        if (warn) card.appendChild(warn);
+        card.appendChild(dec); card.appendChild(del);
         list.appendChild(card);
       });
     }

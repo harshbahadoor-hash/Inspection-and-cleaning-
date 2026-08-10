@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https:; worker-src 'self'; manifest-src 'self';" />
   <meta name="theme-color" content="#0b3d2e" />
   <title>Weekly Inspection</title>
   <link rel="manifest" href="./manifest.json" />
@@ -112,6 +113,23 @@
         ["x5","Personal items only in staff area"],["x6","Staff can answer expired-food / mouse / carton questions"],
         ["x7","Floor Captain / duty names known"],
       ]},
+      { id: "bulk", title: "9. Bulk & loose goods", cue: "Bulk bins + pooja trays", scoreKey: "food", items: [
+        ["b1","Bulk scoops washed/sanitised this week"],["b2","Bulk bins not overfilled; no spill on floor"],
+        ["b3","Loose camphor/wicks/kumkum in lidded trays"],["b4","Loose incense protected from dust/handling"],
+      ]},
+      { id: "compliance", title: "10. Compliance & trust", cue: "Licence wall + scale", scoreKey: "cx", items: [
+        ["cp1","Trade licence displayed and readable"],["cp2","FSSAI/food licence displayed if applicable"],
+        ["cp3","Scale clean; spot-check OK"],["cp4","Sampled prices match shelf labels"],
+        ["cp5","Returns/quarantine not mixing resalable with dispose"],
+      ]},
+      { id: "fire", title: "11. Fire & emergency", cue: "Extinguisher + first aid", scoreKey: "safety", items: [
+        ["fe1","Extinguisher gauge/service date OK"],["fe2","Smoke detector/alarm visually OK"],
+        ["fe3","Emergency contacts posted"],["fe4","First aid kit stocked"],
+      ]},
+      { id: "monsoon", title: "12. Monsoon / weather", cue: "Entrance + seals", scoreKey: "clean", items: [
+        ["mn1","No water pooling at entrance/stockroom after rain"],["mn2","Wet delivery cartons dried or discarded"],
+        ["mn3","Door brush seal / weather strip effective"],
+      ]},
     ];
     const SCORE_KEYS = [
       ["safety","Safety & walkways"],["clean","Cleanliness & dust"],["food","Food safety"],
@@ -190,7 +208,13 @@
         const ids = sec.items.map(i => i[0]);
         const summary = document.createElement("summary");
         const count = () => App.countAnswered(state.items, ids);
-        summary.innerHTML = `<span>${sec.title}</span><span class="badge">${count()}/${ids.length}</span>`;
+        const titleSpan = document.createElement("span");
+        titleSpan.textContent = sec.title;
+        const badge = document.createElement("span");
+        badge.className = "badge";
+        badge.textContent = count() + "/" + ids.length;
+        summary.appendChild(titleSpan);
+        summary.appendChild(badge);
         const body = document.createElement("div");
         body.className = "body";
         if (sec.cue) {

@@ -1,0 +1,44 @@
+{
+  "id": "inventory20",
+  "name": "Inventory accuracy ×20",
+  "cadence": "Monthly",
+  "cadenceDays": 30,
+  "scoreMax": 20,
+  "description": "Count 20 random SKUs — system vs physical. Use the on-screen count sheet.",
+  "sections": [
+    {
+      "id": "prep",
+      "title": "Prep",
+      "cue": "Pick mix of zones",
+      "items": [
+        "20 SKUs selected across food/pooja/retail",
+        "Locations written before counting",
+        "Counter not interrupted by put-away chaos"
+      ]
+    },
+    {
+      "id": "count",
+      "title": "Count quality",
+      "cue": "Physical first",
+      "items": [
+        "Physical counts completed for all 20",
+        "System quantities recorded for all 20",
+        "Differences investigated (not ignored)",
+        "Wrong-location products noted",
+        "Ghost stock (system only) listed",
+        "Orphan stock (physical only) listed"
+      ]
+    },
+    {
+      "id": "fix",
+      "title": "Fix",
+      "cue": "Same day",
+      "items": [
+        "Corrections entered or Action created",
+        "Root cause guessed (receiving/theft/FEFO/mislabel)",
+        "Accuracy % calculated and saved",
+        "Follow-up count scheduled if <90%"
+      ]
+    }
+  ]
+}

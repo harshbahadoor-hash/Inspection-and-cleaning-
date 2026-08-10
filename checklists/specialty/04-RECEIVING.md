@@ -4,7 +4,7 @@
 **Date:** ____________________  **Inspector:** ____________________
 
 **Cadence:** Every delivery  
-**Score max:** 25  
+**Score max:** 30  
 
 Check deliveries before stock hits shelves — damage, dates, pests, put-away.
 
@@ -28,6 +28,9 @@ Rating: PASS · MINOR · MAJOR · CRITICAL · N/A
 - [ ] No obvious pest evidence on incoming cartons  
   Status: ☐ Pass ☐ Minor ☐ Major ☐ Critical ☐ N/A  Notes: __________
 
+- [ ] Delivery vehicle/courier not blocking pavement  
+  Status: ☐ Pass ☐ Minor ☐ Major ☐ Critical ☐ N/A  Notes: __________
+
 ## Quantity / damage / dates
 *Walk cue: Open samples*
 
@@ -44,6 +47,12 @@ Rating: PASS · MINOR · MAJOR · CRITICAL · N/A
   Status: ☐ Pass ☐ Minor ☐ Major ☐ Critical ☐ N/A  Notes: __________
 
 - [ ] Non-food chemicals not mixed onto food pallets  
+  Status: ☐ Pass ☐ Minor ☐ Major ☐ Critical ☐ N/A  Notes: __________
+
+- [ ] Temperature-sensitive delivery checked immediately  
+  Status: ☐ Pass ☐ Minor ☐ Major ☐ Critical ☐ N/A  Notes: __________
+
+- [ ] High-value pooja lines (saffron/sandalwood) counted separately  
   Status: ☐ Pass ☐ Minor ☐ Major ☐ Critical ☐ N/A  Notes: __________
 
 ## Put-away
@@ -64,8 +73,11 @@ Rating: PASS · MINOR · MAJOR · CRITICAL · N/A
 - [ ] Damaged/expired entered into quarantine or returns  
   Status: ☐ Pass ☐ Minor ☐ Major ☐ Critical ☐ N/A  Notes: __________
 
+- [ ] Delivery photo taken if major damage (supplier claim)  
+  Status: ☐ Pass ☐ Minor ☐ Major ☐ Critical ☐ N/A  Notes: __________
+
 ## Score
-Estimated score: _____ / 25
+Estimated score: _____ / 30
 
 ## Actions from this audit
 | Problem | Sev | Owner | Deadline |

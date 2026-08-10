@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https:; worker-src 'self'; manifest-src 'self';" />
+  <meta name="theme-color" content="#0b3d2e" />
+  <title>Search</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./app.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div>
+      <h1>Search</h1>
+      <div class="sub"><span data-store-name>Store</span> · Actions, pest, dead stock</div>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="card">
+      <label class="field">Search<input id="q" type="search" placeholder="droppings, mould, aisle…" autofocus /></label>
+      <p class="hint" id="count">Type 2+ characters to search local data (offline)</p>
+    </div>
+    <div id="results"></div>
+  </main>
+  <script src="./app.js"></script>
+  <script src="./boot.js"></script>
+  <script>
+    const App = StoreApp;
+    StoreBoot.bootPage(App, { nav: "more" });
+    const q = document.getElementById("q");
+    const results = document.getElementById("results");
+    let t;
+    q.oninput = () => {
+      clearTimeout(t);
+      t = setTimeout(() => {
+        const val = q.value.trim();
+        if (val.length > 0 && val.length < 2) {
+          document.getElementById("count").textContent = "Type at least 2 characters";
+          results.innerHTML = "";
+          return;
+        }
+        const rows = App.globalSearch(val);
+        document.getElementById("count").textContent = rows.length ? rows.length + " result(s)" : (val ? "No matches" : "Type 2+ characters to search");
+        results.innerHTML = "";
+        rows.forEach((r) => {
+          const a = document.createElement("a");
+          a.className = "card home-tile";
+          a.href = r.href;
+          a.style.display = "block";
+          a.style.marginBottom = "8px";
+          a.innerHTML = "<strong></strong><span class='hint'></span>";
+          a.querySelector("strong").textContent = r.type.toUpperCase() + ": " + r.title;
+          a.querySelector(".hint").textContent = r.meta || "";
+          results.appendChild(a);
+        });
+      }, 200);
+    };
+  </script>
+</body>
+</html>

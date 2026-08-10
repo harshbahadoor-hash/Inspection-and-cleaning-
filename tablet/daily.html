@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https:; worker-src 'self'; manifest-src 'self';" />
   <meta name="theme-color" content="#0b3d2e" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>Daily Checklist</title>
@@ -23,6 +24,14 @@
         <select id="staffSelect"></select>
       </label>
       <label class="field hidden" id="staffOtherWrap">Staff name<input id="staffName" type="text" /></label>
+      <label class="field">Shift
+        <select id="shiftSelect">
+          <option value="opening">Opening</option>
+          <option value="midday">Midday</option>
+          <option value="closing">Closing</option>
+          <option value="full">Full day</option>
+        </select>
+      </label>
       <label class="field">Date<input id="datePick" type="date" /></label>
       <div class="progress"><span id="progBar"></span></div>
       <div class="hint" id="progText">0%</div>
@@ -61,12 +70,14 @@
     </div>
   </main>
   <script src="./app.js"></script>
+  <script src="./daily-checklist-data.js"></script>
   <script>
     const App = StoreApp;
     App.wireSettingsBasics();
     App.renderBottomNav("daily");
 
-    const OPENING = [
+    const DC = window.StoreDailyChecklist;
+    const OPENING = DC ? DC.toRows("opening") : [
       ["o1", "Door closes; seals OK; entrance mat present & cleaned", "Stand at door"],
       ["o2", "Sweep outside pavement strip + entrance inside", "Outside strip"],
       ["o3", "Walkways clear — no boxes/bales/loose products", "Walk all aisles"],
@@ -77,8 +88,12 @@
       ["o8", "Smell check; bins OK; quarantine undisturbed", "Smell walk"],
       ["o9", "Overnight pest evidence checked", "Torch under shelves"],
       ["o10", "Bulk food lids closed; scoops not left in product", "Bulk bins"],
+      ["o11", "Shutters/grills fully up; no debris at entrance", "Front shutter"],
+      ["o12", "Baskets/trolleys stacked — not blocking aisles", "Basket stack"],
+      ["o13", "Licences visible (trade/FSSAI/food if applicable)", "Licence wall"],
+      ["o14", "Fridge temp logged or checked if chilled goods", "Fridge gauge"],
     ];
-    const MIDDAY = [
+    const MIDDAY = DC ? DC.toRows("midday") : [
       ["m1", "All aisles still passable for two people", "Basket walk"],
       ["m2", "Remove boxes/cartons left in aisles", "Aisles"],
       ["m3", "Re-sweep entrance if windy/dusty; clean spills", "Entrance"],
@@ -86,8 +101,12 @@
       ["m5", "Receiving not blocking customers; put-away started", "Receiving"],
       ["m6", "Staff personal items only in staff area", "Staff area"],
       ["m7", "No oil leaks / wet cartons in food or pooja", "Look down"],
+      ["m8", "Rain/wind: mat + pavement — no pooling water", "Outside strip"],
+      ["m9", "Loose pooja items (camphor/wicks/kumkum) in trays", "Pooja small items"],
+      ["m10", "Fallen price tags reattached or flagged", "Shelf labels"],
+      ["m11", "Bulk food: scoops out of bins; lids on", "Bulk bins"],
     ];
-    const CLOSING = [
+    const CLOSING = DC ? DC.toRows("closing") : [
       ["c1", "Final aisle walk clear for morning", "Full loop"],
       ["c2", "Empty cartons to carton area only", "Carton bay"],
       ["c3", "Sweep floors; mop sticky areas", "Floors"],
@@ -96,8 +115,12 @@
       ["c6", "Checkout cleaned & secured", "Checkout"],
       ["c7", "Fridge door sealed; no open food on counters", "Fridge/counters"],
       ["c8", "Doors closed; pest sightings logged; manager told of majors", "Close-up"],
+      ["c9", "Shutters/grills secured; gaps reported", "Front shutter"],
+      ["c10", "Till/cash count per rule; POS logged off", "Till"],
+      ["c11", "Mops/cloths rinsed; no dirty mop water left", "Cleaning store"],
+      ["c12", "Bait stations/traps checked — not customer-accessible", "Pest stations"],
     ];
-    const ALERTS = [
+    const ALERTS = DC ? DC.toRows("alerts").map(([id, text]) => [id, text]) : [
       ["a1", "Mouse droppings"],
       ["a2", "Chewed packaging"],
       ["a3", "Live/dead insect cluster / moths in dry food"],
@@ -106,8 +129,11 @@
       ["a6", "Outside rubbish / pest harbourage"],
       ["a7", "Oil leak (pooja or food oils)"],
       ["a8", "Fridge warm / not working"],
+      ["a9", "Birds nesting in signage / awning"],
+      ["a10", "Ghee/oil rancid smell"],
+      ["a11", "Scale/weighing error reported by customer"],
     ];
-    const FOOD_HINTS = ["Rice/pulse", "Oil/ghee", "Snack", "Near floor", "Back of shelf"];
+    const FOOD_HINTS = DC && DC.sections.food ? DC.sections.food.hints : ["Rice/pulse", "Oil/ghee", "Snack", "Near floor", "Back of shelf"];
 
     let date = App.todayISO();
     document.getElementById("dateLabel").textContent = date;
@@ -116,7 +142,7 @@
     function ensureState() {
       const db = App.loadDB();
       if (!db.daily[date]) {
-        db.daily[date] = { date, staffName: "", items: {}, food: [], alertNotes: "", progress: 0, photoIds: {} };
+        db.daily[date] = { date, staffName: "", shift: "opening", items: {}, food: [], alertNotes: "", progress: 0, photoIds: {} };
         App.saveDB(db);
       }
       if (!db.daily[date].photoIds) db.daily[date].photoIds = {};
@@ -132,6 +158,7 @@
 
     function persist() {
       state.staffName = staffName();
+      state.shift = document.getElementById("shiftSelect").value;
       state.alertNotes = document.getElementById("alertNotes").value;
       // progress includes checklist + food completeness
       const ids = [...OPENING, ...MIDDAY, ...CLOSING, ...ALERTS].map(x => x[0]);
@@ -316,6 +343,7 @@
         document.getElementById("staffName").value = state.staffName;
       }
       document.getElementById("alertNotes").value = state.alertNotes || "";
+      document.getElementById("shiftSelect").value = state.shift || "opening";
       mountList("panel-opening", OPENING);
       mountList("panel-midday", MIDDAY);
       mountList("panel-closing", CLOSING);
@@ -330,6 +358,7 @@
       persist();
     };
     document.getElementById("staffName").oninput = persist;
+    document.getElementById("shiftSelect").onchange = persist;
     document.getElementById("alertNotes").oninput = persist;
     document.getElementById("datePick").onchange = () => {
       date = document.getElementById("datePick").value || App.todayISO();

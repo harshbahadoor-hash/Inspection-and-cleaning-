@@ -30,6 +30,11 @@ Mark: ☐ Done · ⚠ Issue (note on back / Action Register) · N/A
 | 13 | Bins not overflowing from previous day | ☐ |
 | 14 | Quarantine area undisturbed (nothing moved back to shelves) | ☐ |
 | 15 | Any overnight pest evidence (droppings, chewed packs) → isolate + report | ☐ |
+| 16 | Shutters/grills fully up; no hanging debris blocking entrance | ☐ |
+| 17 | Shopping baskets/trolleys stacked — not blocking aisles | ☐ |
+| 18 | Fridge/freezer running; quick temp check or log if chilled goods | ☐ |
+| 19 | Bulk food bins: lids on; scoops clean and not left in product | ☐ |
+| 20 | Shop/trade licence & FSSAI/food licence visible and current | ☐ |
 
 **Opening issues / actions:**  
 ______________________________________________________________  
@@ -53,6 +58,10 @@ ______________________________________________________________
 | 8 | Receiving area not blocking customers | ☐ |
 | 9 | Rubbish not accumulating on floor | ☐ |
 | 10 | Staff personal items still only in staff area | ☐ |
+| 11 | Rain/wind: entrance mat + pavement — no pooling water | ☐ |
+| 12 | Loose pooja small items (camphor, wicks, kumkum) contained in trays | ☐ |
+| 13 | Fallen price tags/shelf labels reattached or flagged | ☐ |
+| 14 | Bulk food: no scoops/hands left in bins after customer use | ☐ |
 
 **Midday issues / actions:**  
 ______________________________________________________________  
@@ -79,6 +88,10 @@ ______________________________________________________________
 | 12 | Pest sighting (if any) written in Pest Sighting Log | ☐ |
 | 13 | Tomorrow’s known delivery space kept clear | ☐ |
 | 14 | Manager informed of any Critical / Major issues | ☐ |
+| 15 | Shutters/grills secured; no large gaps unreported | ☐ |
+| 16 | Till/cash count per shop rule; POS logged off | ☐ |
+| 17 | Cleaning cloths/mops rinsed; dirty mop water not left overnight | ☐ |
+| 18 | Rat traps/bait stations checked — not accessible to customers | ☐ |
 
 **Closing issues / actions:**  
 ______________________________________________________________  
@@ -113,6 +126,9 @@ Pick **5 food items** at random (front, back, top, bottom of a shelf).
 | Strong bad smell | ☐ | | |
 | Standing water / leak | ☐ | | |
 | Outside rubbish / pest harbourage | ☐ | | |
+| Birds nesting in signage / awning | ☐ | | |
+| Ghee/oil rancid smell (food or pooja oils) | ☐ | | |
+| Scale/weighing error reported by customer | ☐ | | |
 
 **Rule:** Any tick above = report to manager same day. Do not hide it.
 
@@ -125,6 +141,8 @@ Pick **5 food items** at random (front, back, top, bottom of a shelf).
 3. Empty cartons → carton area only.  
 4. Clean spills immediately.  
 5. Personal bags only in staff area.  
+6. Never leave scoops inside bulk food bins — wash and store separately.  
+7. Licences and expiry dates must stay visible — do not cover with stock.  
 
 ---
 

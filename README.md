@@ -1,5 +1,7 @@
 # Store Inspection & Cleaning System
 
+**Version:** Tablet app v6 · Schema build pipeline · Outbound alerts
+
 **For a large pooja shop that also sells general retail and foodstuff** — especially a busy corner location with wind, traffic dirt, clutter, pests, and years of neglected stock.
 
 This pack is a **full store recovery + hygiene + pest + food-safety + stock + staff + customer-experience** system. Use the master audit for baseline recovery, then keep the shop stable with weekly and daily checklists.
@@ -17,7 +19,7 @@ This pack is a **full store recovery + hygiene + pest + food-safety + stock + st
 6. Use **Analytics** + **Owner scorecard** for KPIs · **Audits hub** for specialty checks  
 
 ### Tablet app highlights (v4)
-- KPI command center + charts + specialty audits (12) + quiz/spot-check  
+- KPI command center + charts + specialty audits (18) + quiz/spot-check  
 - Inventory×20 **count sheet** with accuracy %  
 - Pest **zone heatmap** · midday reminder · photos ZIP backup  
 - Reliable Actions (`sourceId` upsert) · food progress · PIN · import/export  
@@ -71,7 +73,7 @@ This pack is a **full store recovery + hygiene + pest + food-safety + stock + st
 | [`tablet/analytics.html`](tablet/analytics.html) | Trends, insights, pest heatmap |
 | [`tablet/scorecard.html`](tablet/scorecard.html) | Owner monthly KPIs |
 | [`docs/02-TABLET-USAGE-PLAN.md`](docs/02-TABLET-USAGE-PLAN.md) | Detailed tablet rollout plan |
-| [`tablet/audits.html`](tablet/audits.html) | Specialty audits hub (12 checklists) |
+| [`tablet/audits.html`](tablet/audits.html) | Specialty audits hub (18 checklists) |
 | [`tablet/audit-runner.html`](tablet/audit-runner.html) | Specialty runner (+ inventory×20 count sheet) |
 | [`tablet/quiz.html`](tablet/quiz.html) | Staff knowledge quiz |
 | [`tablet/spotcheck.html`](tablet/spotcheck.html) | Random zone spot-check |
@@ -79,7 +81,8 @@ This pack is a **full store recovery + hygiene + pest + food-safety + stock + st
 | [`docs/06-MORE-AUDITS-FEATURES-PLAN.md`](docs/06-MORE-AUDITS-FEATURES-PLAN.md) | Plan for specialty audits |
 | [`docs/07-MORE-AUDITS-REVIEW.md`](docs/07-MORE-AUDITS-REVIEW.md) | Review after specialty audits |
 | [`docs/08-OPS-TOOLS-V4-PLAN.md`](docs/08-OPS-TOOLS-V4-PLAN.md) | Ops tools v4 plan |
-| [`docs/09-OPS-TOOLS-V4-REVIEW.md`](docs/09-OPS-TOOLS-V4-REVIEW.md) | Ops tools v4 review |
+| [`docs/10-CHECKLIST-EXPANSION-PLAN.md`](docs/10-CHECKLIST-EXPANSION-PLAN.md) | Checklist expansion plan |
+| [`docs/11-CHECKLIST-EXPANSION-REVIEW.md`](docs/11-CHECKLIST-EXPANSION-REVIEW.md) | Checklist expansion review |
 | [`deploy/DEPLOY.md`](deploy/DEPLOY.md) | **Deploy step-by-step** |
 | [`deploy/store-inspection-tablet.zip`](deploy/store-inspection-tablet.zip) | Ready-to-install tablet package |
 
@@ -88,7 +91,7 @@ This pack is a **full store recovery + hygiene + pest + food-safety + stock + st
 |------|-----|
 | [`printables/daily-checklist.html`](printables/daily-checklist.html) | One-page daily sheet |
 | [`printables/weekly-inspection.html`](printables/weekly-inspection.html) | Weekly inspection sheet |
-| [`printables/staff-wall-rules.html`](printables/staff-wall-rules.html) | Wall poster — 8 staff rules |
+| [`printables/staff-wall-rules.html`](printables/staff-wall-rules.html) | Wall poster — 10 staff rules |
 | [`printables/quarantine-labels.html`](printables/quarantine-labels.html) | Quarantine cut-out labels |
 
 ---
@@ -134,6 +137,8 @@ This pack is a **full store recovery + hygiene + pest + food-safety + stock + st
 6. Report mice/insects same day  
 7. FEFO — First Expire, First Out  
 8. Rubbish out before closing  
+9. Never leave scoops inside bulk food bins  
+10. Licences and expiry dates must stay visible  
 
 ---
 

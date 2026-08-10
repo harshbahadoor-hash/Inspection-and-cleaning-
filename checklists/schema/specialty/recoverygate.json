@@ -1,0 +1,46 @@
+{
+  "id": "recoverygate",
+  "name": "Recovery gate check",
+  "cadence": "Weeks 1 / 2 / 4 of recovery",
+  "cadenceDays": 7,
+  "scoreMax": 25,
+  "description": "Interim gates so recovery stays honest before chasing 61/75.",
+  "sections": [
+    {
+      "id": "gate1",
+      "title": "Gate basics (always)",
+      "cue": "Safety + food",
+      "items": [
+        "Emergency exits clear",
+        "Main aisles walkable with a basket",
+        "No unsafe food (expired/pest/mould) on sale",
+        "Quarantine zone exists and is used",
+        "Carton bay exists and is used"
+      ]
+    },
+    {
+      "id": "gate2",
+      "title": "Gate progress",
+      "cue": "Systems",
+      "items": [
+        "Daily checklist used most days this week",
+        "Open P0 actions not ignored (>24h)",
+        "Pest contractor engaged or visit done",
+        "High-risk entry points sealed or scheduled",
+        "Dead-stock decisions happening (not only piled)"
+      ]
+    },
+    {
+      "id": "gate3",
+      "title": "Trust",
+      "cue": "Owner honesty",
+      "items": [
+        "Would buy food here today",
+        "Smell source controlled (not masked)",
+        "Staff know no-boxes-in-aisle rule",
+        "Photos before/after progressing",
+        "Next week focus written"
+      ]
+    }
+  ]
+}

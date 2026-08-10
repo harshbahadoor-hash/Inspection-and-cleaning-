@@ -17,6 +17,10 @@
 | Write-off / dispose Rs done | On schedule | | |
 | Would I buy food here? | Yes | | |
 | Owner walks completed | ≥ 4 | | |
+| Bulk food hygiene audit score /20 | ≥ 16 | | |
+| Licence renewal days remaining | All > 30 days | | |
+| Returns pending supplier credit (Rs) | Tracked | | |
+| Fire equipment service due date | Current | | |
 
 **Purchasing freeze on slow movers this month?** ☐ Yes ☐ No  
 

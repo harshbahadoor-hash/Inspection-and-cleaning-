@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#0b3d2e" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https:; worker-src 'self'; manifest-src 'self';" />
   <link rel="apple-touch-icon" href="./icon.svg" />
   <title>Store Inspection · Command Center</title>
   <link rel="manifest" href="./manifest.json" />
@@ -47,7 +47,7 @@
         <a class="home-tile accent" href="./weekly.html"><strong>Weekly</strong><span>Full walk · auto-score · /35</span></a>
         <a class="home-tile warn" href="./master.html"><strong>Master audit</strong><span>Recovery score /75</span></a>
         <a class="home-tile danger" href="./actions.html"><strong>Actions</strong><span>P0–P4 with overdue filter</span></a>
-        <a class="home-tile danger" href="./audits.html"><strong>Specialty audits</strong><span>12 targeted checklists · due badges</span></a>
+        <a class="home-tile danger" href="./audits.html"><strong>Specialty audits</strong><span>18 targeted checklists · due badges</span></a>
         <a class="home-tile" href="./pest.html"><strong>Pest log</strong><span>Zones · heatmap · photos</span></a>
         <a class="home-tile" href="./spotcheck.html"><strong>Spot-check</strong><span>Random zone walk now</span></a>
         <a class="home-tile" href="./analytics.html"><strong>Analytics</strong><span>Charts · streaks · burn-down</span></a>
@@ -59,8 +59,8 @@
       <label class="field">Store name<input id="storeName" type="text" placeholder="Shop name" /></label>
       <label class="field">Staff list (comma separated)<input id="staffList" type="text" placeholder="Asha, Ravi, Manager" /></label>
       <label class="field"><span style="display:flex;gap:8px;align-items:center"><input id="simpleMode" type="checkbox" style="width:auto;min-height:auto" /> Simple mode (OK / PROBLEM labels)</span></label>
-      <label class="field"><span style="display:flex;gap:8px;align-items:center"><input id="pinEnabled" type="checkbox" style="width:auto;min-height:auto" /> Require PIN for delete / reset</span></label>
-      <label class="field">Manager PIN<input id="managerPin" type="password" placeholder="4+ digits" /></label>
+      <label class="field"><span style="display:flex;gap:8px;align-items:center"><input id="pinEnabled" type="checkbox" style="width:auto;min-height:auto" /> Require PIN for delete, import, and P0/P1 actions</span></label>
+      <label class="field">Manager PIN<input id="managerPin" type="password" placeholder="Leave blank to keep existing PIN" autocomplete="new-password" /></label>
       <label class="field"><span style="display:flex;gap:8px;align-items:center"><input id="remindMidday" type="checkbox" style="width:auto;min-height:auto" /> Midday reminder banner</span></label>
       <label class="field">Midday reminder hour (0–23)<input id="middayHour" type="number" min="0" max="23" step="1" /></label>
       <label class="field"><span style="display:flex;gap:8px;align-items:center"><input id="notifyMidday" type="checkbox" style="width:auto;min-height:auto" /> Browser notification for midday (once/day)</span></label>
@@ -77,16 +77,18 @@
         </label>
       </div>
       <p class="hint" style="margin-top:12px" id="backupHint"></p>
+      <p class="hint"><a href="./alerts.html">Configure P0 alerts & webhooks</a> · <a href="./report.html">Compliance report</a> · <a href="./search.html">Search</a></p>
     </div>
   </main>
 
   <script src="./app.js"></script>
+  <script src="./alerts.js"></script>
+  <script src="./boot.js"></script>
   <script src="./audits-data.js"></script>
   <script src="./charts.js"></script>
   <script>
     const App = StoreApp;
-    App.wireSettingsBasics();
-    App.renderBottomNav("home");
+    StoreBoot.bootPage(App, { nav: "home", onReady: () => {
 
     function refreshOffline() {
       document.getElementById("offlineBanner").classList.toggle("show", !navigator.onLine);
@@ -102,7 +104,10 @@
       document.getElementById("staffList").value = (db.settings.staffList || []).join(", ");
       document.getElementById("simpleMode").checked = !!db.settings.simpleMode;
       document.getElementById("pinEnabled").checked = !!db.settings.pinEnabled;
-      document.getElementById("managerPin").value = db.settings.managerPin || "";
+      document.getElementById("managerPin").value = "";
+      document.getElementById("managerPin").placeholder = db.settings.managerPinHash
+        ? "Leave blank to keep existing PIN"
+        : "Set 4+ digit PIN";
       document.getElementById("remindMidday").checked = db.settings.remindMidday !== false;
       document.getElementById("middayHour").value = db.settings.middayHour != null ? db.settings.middayHour : 12;
       document.getElementById("notifyMidday").checked = !!db.settings.notifyMidday;
@@ -158,17 +163,24 @@
       StoreCharts.donutChart(hold, App.actionAging(db), { size: 150 });
     }
 
-    document.getElementById("btnSaveSettings").onclick = () => {
+    document.getElementById("btnSaveSettings").onclick = async () => {
       const db = App.loadDB();
+      const pinVal = document.getElementById("managerPin").value.trim();
+      const pinEnabled = document.getElementById("pinEnabled").checked;
+      if (pinEnabled && !pinVal && !db.settings.managerPinHash) {
+        App.toast("Enter a PIN before enabling protection");
+        return;
+      }
       db.settings.storeName = document.getElementById("storeName").value.trim();
       db.settings.staffList = document.getElementById("staffList").value.split(",").map(s => s.trim()).filter(Boolean);
       db.settings.simpleMode = document.getElementById("simpleMode").checked;
-      db.settings.pinEnabled = document.getElementById("pinEnabled").checked;
-      db.settings.managerPin = document.getElementById("managerPin").value;
+      db.settings.pinEnabled = pinEnabled;
       db.settings.remindMidday = document.getElementById("remindMidday").checked;
       db.settings.middayHour = Math.max(0, Math.min(23, Number(document.getElementById("middayHour").value) || 12));
       db.settings.notifyMidday = document.getElementById("notifyMidday").checked;
+      if (pinVal) await App.setManagerPin(pinVal, db, false);
       App.saveDB(db);
+      document.getElementById("managerPin").value = "";
       App.wireSettingsBasics();
       App.toast("Settings saved");
       refresh();
@@ -178,18 +190,24 @@
     document.getElementById("btnSummary").onclick = () => App.exportTextSummary();
     document.getElementById("importFile").onchange = async (e) => {
       const file = e.target.files && e.target.files[0];
+      e.target.value = "";
       if (!file) return;
+      if (!confirm("Import will MERGE into this tablet. Continue?")) return;
+      if (!(await App.requirePin("Confirm JSON import"))) return;
       try {
         const text = await file.text();
-        App.importJSON(text);
+        await App.importJSON(text, { pinVerified: true });
         refresh();
         App.wireSettingsBasics();
       } catch (err) {
-        App.toast("Import failed");
+        if (err && err.message === "PIN_REQUIRED") App.toast("Enable PIN verification first");
+        else App.toast("Import failed");
       }
     };
 
+    App.ensurePinMigrated(App.loadDB());
     refresh();
+    }});
   </script>
 </body>
 </html>

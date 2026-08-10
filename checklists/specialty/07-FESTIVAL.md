@@ -4,7 +4,7 @@
 **Date:** ____________________  **Inspector:** ____________________
 
 **Cadence:** Pre & post festival  
-**Score max:** 20  
+**Score max:** 25  
 
 Before festivals buy/display; after festivals clear dead stock fast.
 
@@ -28,6 +28,12 @@ Rating: PASS · MINOR · MAJOR · CRITICAL · N/A
 - [ ] Staff briefed on peak aisle rules (no boxes in aisles)  
   Status: ☐ Pass ☐ Minor ☐ Major ☐ Critical ☐ N/A  Notes: __________
 
+- [ ] Extra fire extinguisher accessible during peak lamp/incense sales  
+  Status: ☐ Pass ☐ Minor ☐ Major ☐ Critical ☐ N/A  Notes: __________
+
+- [ ] Temporary displays don't reduce exit width below safe minimum  
+  Status: ☐ Pass ☐ Minor ☐ Major ☐ Critical ☐ N/A  Notes: __________
+
 ## Post-festival (within 14 days)
 *Walk cue: Clear leftovers*
 
@@ -46,13 +52,18 @@ Rating: PASS · MINOR · MAJOR · CRITICAL · N/A
 - [ ] Purchasing note: stop rebuying zero-movers  
   Status: ☐ Pass ☐ Minor ☐ Major ☐ Critical ☐ N/A  Notes: __________
 
+- [ ] Festival camphor/incense surplus moisture-checked (monsoon mould)  
+  Status: ☐ Pass ☐ Minor ☐ Major ☐ Critical ☐ N/A  Notes: __________
+
+- [ ] Festival food items (prasad packs) extra expiry scrutiny  
+  Status: ☐ Pass ☐ Minor ☐ Major ☐ Critical ☐ N/A  Notes: __________
+
 ## Score
-Estimated score: _____ / 20
+Estimated score: _____ / 25
 
 ## Actions from this audit
 | Problem | Sev | Owner | Deadline |
 |---------|-----|-------|----------|
-| | | | |
 | | | | |
 
 **Inspector sign:** ______________

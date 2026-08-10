@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https:; worker-src 'self'; manifest-src 'self';" />
   <meta name="theme-color" content="#0b3d2e" />
   <title>Action Register</title>
   <link rel="manifest" href="./manifest.json" />
@@ -116,17 +117,12 @@
           doneBtn.className = "btn btn-primary";
           doneBtn.type = "button";
           doneBtn.textContent = "Mark done";
-          doneBtn.onclick = () => {
+          doneBtn.onclick = async () => {
+            const needsPin = a.severity === "P0" || a.severity === "P1" || App.loadDB().settings.pinEnabled;
+            if (needsPin && !(await App.requirePin("Mark " + a.severity + " action done"))) return;
             const note = prompt("Verification note (what you checked):", "Verified on floor");
-            const db2 = App.loadDB();
-            const item = db2.actions.find(x => x.id === a.id);
-            if (item) {
-              item.status = "done";
-              item.completedAt = App.todayISO() + "T" + App.nowTime();
-              item.completedBy = note || "Manager";
-              item.action = (item.action || "") + (note ? " | Verified: " + note : "");
-            }
-            App.saveDB(db2);
+            if (note == null) return;
+            App.markActionDone(a.id, note, "Manager");
             App.toast("Marked done");
             render();
           };
@@ -136,11 +132,10 @@
           reopen.className = "btn btn-secondary";
           reopen.type = "button";
           reopen.textContent = "Reopen";
-          reopen.onclick = () => {
-            const db2 = App.loadDB();
-            const item = db2.actions.find(x => x.id === a.id);
-            if (item) { item.status = "open"; item.completedAt = ""; }
-            App.saveDB(db2);
+          reopen.onclick = async () => {
+            const needsPin = a.severity === "P0" || a.severity === "P1" || App.loadDB().settings.pinEnabled;
+            if (needsPin && !(await App.requirePin("Reopen " + a.severity + " action"))) return;
+            App.reopenAction(a.id);
             render();
           };
           row.appendChild(reopen);
@@ -149,8 +144,8 @@
         del.className = "btn btn-danger";
         del.type = "button";
         del.textContent = "Delete";
-        del.onclick = () => {
-          if (!App.requirePin("Delete action")) return;
+        del.onclick = async () => {
+          if (!(await App.requirePin("Delete action"))) return;
           if (!confirm("Delete this action?")) return;
           const db2 = App.loadDB();
           db2.actions = db2.actions.filter(x => x.id !== a.id);

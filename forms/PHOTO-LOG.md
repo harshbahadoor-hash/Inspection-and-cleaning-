@@ -33,6 +33,11 @@ Take the **same angles** before and after. Store photos on phone/cloud in a fold
 | 23 | External / perimeter | | | |
 | 24 | Quarantine area (after created) | | | |
 | 25 | Carton / waste area | | | |
+| 26 | Bulk food bins | | | |
+| 27 | Loose pooja small-items tray | | | |
+| 28 | Licence display wall | | | |
+| 29 | First aid / emergency poster | | | |
+| 30 | Drain / grating outside | | | |
 
 **Extra notes:**  
 ______________________________________________________________  

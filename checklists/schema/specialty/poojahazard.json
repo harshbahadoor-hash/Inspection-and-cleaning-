@@ -1,0 +1,51 @@
+{
+  "id": "poojahazard",
+  "name": "Pooja fire & oil hazard",
+  "cadence": "Weekly",
+  "cadenceDays": 7,
+  "scoreMax": 30,
+  "description": "Camphor, incense, oils, ghee, lamps — fire, slip, and food-contamination risks.",
+  "sections": [
+    {
+      "id": "store",
+      "title": "Storage safety",
+      "cue": "Pooja section",
+      "items": [
+        "Camphor/incense stored away from heat, sparks, direct sun",
+        "Oils/ghee sealed and upright; no active leaks",
+        "Ghee/clarified butter away from heat sources",
+        "Oil spills cleaned (slip + pest attractant)",
+        "Strong-odour oils not stored against food packaging",
+        "No open-flame demo near combustible stock",
+        "Loose camphor in metal/glass container, not cardboard on floor"
+      ]
+    },
+    {
+      "id": "fire",
+      "title": "Fire readiness",
+      "cue": "Find extinguisher",
+      "items": [
+        "Fire extinguisher accessible and not blocked",
+        "Staff know extinguisher location",
+        "No smoking materials near pooja stock",
+        "Electrical sockets near oils look safe (no overloaded boards)",
+        "Festival lamp/diya stock stable (not falling hazard)",
+        "No live diya/agarbatti demo without fire-safe zone"
+      ]
+    },
+    {
+      "id": "merch",
+      "title": "Organisation",
+      "cue": "Customer reach",
+      "items": [
+        "Incense/camphor/wicks/oils/lamps grouped logically",
+        "Small items contained (not spilled in aisle)",
+        "Loose incense stick bins have cover",
+        "Damaged/leaking packs removed from sale",
+        "Prices visible on key pooja lines",
+        "Dust not excessive on front facings",
+        "Kumkum/sindoor spills cleaned (slip hazard)"
+      ]
+    }
+  ]
+}

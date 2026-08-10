@@ -1,0 +1,48 @@
+{
+  "id": "mystery",
+  "name": "Mystery shopper / trust",
+  "cadence": "Weekly",
+  "cadenceDays": 7,
+  "scoreMax": 25,
+  "description": "Owner/manager shops like a stranger — trust, smell, findability.",
+  "sections": [
+    {
+      "id": "arrive",
+      "title": "Arrival (first 60 seconds)",
+      "cue": "Enter as customer",
+      "items": [
+        "Entrance feels clean/welcoming",
+        "No strong bad smell at door",
+        "Can see a path into the shop",
+        "Staff acknowledge customer (if present)"
+      ]
+    },
+    {
+      "id": "shop",
+      "title": "Shop experience",
+      "cue": "Find 3 items",
+      "items": [
+        "Can find a pooja item without asking",
+        "Can find a food item without asking",
+        "Prices visible on sampled items",
+        "Can walk without turning sideways",
+        "Food display looks trustworthy",
+        "Can read ingredient/allergen info on sampled food pack",
+        "Bulk food area looks hygienic enough to buy from"
+      ]
+    },
+    {
+      "id": "trust",
+      "title": "Trust verdict",
+      "cue": "Be honest",
+      "items": [
+        "Would buy food here today",
+        "Would recommend shop to family",
+        "Checkout approachable and clean",
+        "Overall impression professionally managed",
+        "Would trust pooja oils/ghee quality from packaging",
+        "Queue acceptable; staff not eating at counter"
+      ]
+    }
+  ]
+}

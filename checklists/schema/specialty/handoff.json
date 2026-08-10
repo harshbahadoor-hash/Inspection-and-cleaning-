@@ -1,0 +1,37 @@
+{
+  "id": "handoff",
+  "name": "Shift handoff",
+  "cadence": "Every shift change",
+  "cadenceDays": 1,
+  "scoreMax": 20,
+  "description": "Outgoing shift leaves the shop walkable and explained.",
+  "sections": [
+    {
+      "id": "floor",
+      "title": "Floor state",
+      "cue": "Walk with incoming",
+      "items": [
+        "Aisles clear of boxes/bales",
+        "Spills cleaned; sticky spots handled",
+        "Checkout tidy; no personal items on counter",
+        "Cartons in carton bay; quarantine undisturbed",
+        "Known P0 issues told to incoming staff",
+        "Bulk food bins state handed over (lids, spills)"
+      ]
+    },
+    {
+      "id": "info",
+      "title": "Information",
+      "cue": "2-minute brief",
+      "items": [
+        "Deliveries pending explained",
+        "Pest sightings today reported",
+        "Near-expiry / damaged food status shared",
+        "Cash/POS handoff done per shop rule",
+        "Daily checklist progress marked for the shift",
+        "Fridge alarm/power issue reported if any",
+        "Returns waiting for supplier noted"
+      ]
+    }
+  ]
+}

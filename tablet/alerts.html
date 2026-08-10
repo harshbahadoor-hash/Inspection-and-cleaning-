@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https:; worker-src 'self'; manifest-src 'self';" />
+  <meta name="theme-color" content="#0b3d2e" />
+  <title>Alerts & Webhooks</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./app.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div>
+      <h1>Alerts & webhooks</h1>
+      <div class="sub"><span data-store-name>Store</span> · P0/P1 outbound</div>
+    </div>
+    <div class="save-pill saved">Live</div>
+  </header>
+  <main class="wrap">
+    <div class="card">
+      <h2>Contact channels</h2>
+      <p class="hint">Short-term delivery: push notifications, WhatsApp deep-link, email. Webhooks queue for consultant endpoints (retry with backoff). Receivers must allow CORS (<code>Access-Control-Allow-Origin</code>).</p>
+      <p class="hint"><strong>Security note:</strong> Webhook secrets are stored on this tablet only (localStorage). Export backups redact secrets. For multi-store/franchise use, plan a server-side relay — do not treat this device as a secret vault.</p>
+      <label class="field">Store ID<input id="storeId" type="text" placeholder="store_abc" /></label>
+      <label class="field">Organization ID (optional)<input id="organizationId" type="text" placeholder="franchise_xyz" /></label>
+      <label class="field">Alert WhatsApp number<input id="alertWhatsApp" type="tel" placeholder="+91..." /></label>
+      <label class="field">Alert email<input id="alertEmail" type="email" placeholder="owner@shop.com" /></label>
+      <label class="field"><span style="display:flex;gap:8px;align-items:center"><input id="alertOnP0" type="checkbox" style="width:auto;min-height:auto" checked /> Notify on P0/P1</span></label>
+      <label class="field"><span style="display:flex;gap:8px;align-items:center"><input id="alertUsePush" type="checkbox" style="width:auto;min-height:auto" checked /> Browser push (same device)</span></label>
+      <label class="field"><span style="display:flex;gap:8px;align-items:center"><input id="alertAutoWhatsApp" type="checkbox" style="width:auto;min-height:auto" /> Auto-open WhatsApp on urgent alerts</span></label>
+      <button class="btn btn-primary" id="btnSave" type="button" style="width:100%">Save alert settings</button>
+      <div class="btn-row" style="margin-top:10px">
+        <button class="btn btn-secondary" id="btnPushPerm" type="button">Enable notifications</button>
+        <button class="btn btn-secondary" id="btnTestWa" type="button">Test WhatsApp</button>
+        <button class="btn btn-secondary" id="btnTestEmail" type="button">Test email</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Webhook subscription</h2>
+      <label class="field">URL<input id="whUrl" type="url" placeholder="https://consultant.example/hook" /></label>
+      <label class="field">Secret (optional)<input id="whSecret" type="password" /></label>
+      <label class="field">Events (comma)<input id="whEvents" type="text" value="action.p0_open,pest.sighting,backup.overdue" /></label>
+      <button class="btn btn-secondary" id="btnAddWh" type="button" style="width:100%">Add webhook</button>
+      <div id="whList" style="margin-top:12px"></div>
+    </div>
+    <div class="card">
+      <h2>Outbox</h2>
+      <p class="hint">Pending deliveries · retry 1m → 5m → 30m → 2h · dead-letter after 24h</p>
+      <button class="btn btn-secondary" id="btnFlush" type="button">Flush now</button>
+      <div id="outbox"></div>
+    </div>
+    <div class="card">
+      <h2>Dead letter</h2>
+      <div id="dead"></div>
+    </div>
+  </main>
+  <script src="./app.js"></script>
+  <script src="./alerts.js"></script>
+  <script src="./boot.js"></script>
+  <script>
+    const App = StoreApp;
+    StoreBoot.bootPage(App, { nav: "more" });
+    const Alerts = StoreAlertsApi;
+
+    function loadForm() {
+      const db = App.loadDB();
+      document.getElementById("storeId").value = db.settings.storeId || "";
+      document.getElementById("organizationId").value = db.settings.organizationId || "";
+      document.getElementById("alertWhatsApp").value = db.settings.alertWhatsApp || "";
+      document.getElementById("alertEmail").value = db.settings.alertEmail || "";
+      document.getElementById("alertOnP0").checked = db.settings.alertOnP0 !== false;
+      document.getElementById("alertUsePush").checked = db.settings.alertUsePush !== false;
+      document.getElementById("alertAutoWhatsApp").checked = !!db.settings.alertAutoWhatsApp;
+    }
+
+    function renderLists() {
+      const db = App.loadDB();
+      const wh = document.getElementById("whList");
+      wh.innerHTML = "";
+      (db.webhookSubscriptions || []).forEach((s) => {
+        const row = document.createElement("div");
+        row.className = "card";
+        row.style.marginTop = "8px";
+        const p = document.createElement("p");
+        p.textContent = (s.events || []).join(", ") + " → " + s.url;
+        const del = document.createElement("button");
+        del.className = "btn btn-danger btn-small";
+        del.textContent = "Remove";
+        del.onclick = () => { Alerts.removeWebhookSubscription(s.id); renderLists(); };
+        row.appendChild(p);
+        row.appendChild(del);
+        wh.appendChild(row);
+      });
+      const ob = document.getElementById("outbox");
+      ob.innerHTML = "";
+      (db.alertOutbox || []).slice(0, 15).forEach((e) => {
+        const p = document.createElement("p");
+        p.className = "hint";
+        p.textContent = e.event + " · " + e.timestamp + " · attempts " + (e.attempts || 0);
+        ob.appendChild(p);
+      });
+      if (!(db.alertOutbox || []).length) ob.innerHTML = "<p class='hint'>Outbox empty</p>";
+      const dl = document.getElementById("dead");
+      dl.innerHTML = "";
+      (db.alertDeadLetter || []).slice(0, 10).forEach((e) => {
+        const p = document.createElement("p");
+        p.className = "hint";
+        p.textContent = e.event + " · " + (e.deadReason || "") + " · " + (e.deadAt || "");
+        dl.appendChild(p);
+      });
+      if (!(db.alertDeadLetter || []).length) dl.innerHTML = "<p class='hint'>No dead letters</p>";
+    }
+
+    document.getElementById("btnSave").onclick = () => {
+      const db = App.loadDB();
+      db.settings.storeId = document.getElementById("storeId").value.trim();
+      db.settings.organizationId = document.getElementById("organizationId").value.trim();
+      db.settings.alertWhatsApp = document.getElementById("alertWhatsApp").value.trim();
+      db.settings.alertEmail = document.getElementById("alertEmail").value.trim();
+      db.settings.alertOnP0 = document.getElementById("alertOnP0").checked;
+      db.settings.alertUsePush = document.getElementById("alertUsePush").checked;
+      db.settings.alertAutoWhatsApp = document.getElementById("alertAutoWhatsApp").checked;
+      App.saveDB(db);
+      App.toast("Alert settings saved");
+    };
+    document.getElementById("btnPushPerm").onclick = async () => {
+      if (!("Notification" in window)) { App.toast("Notifications not supported"); return; }
+      const p = await Notification.requestPermission();
+      App.toast("Permission: " + p);
+    };
+    document.getElementById("btnTestWa").onclick = () => Alerts.openWhatsAppForEvent("action.p0_open", { problem: "Test alert", location: "Test zone", severity: "P0" });
+    document.getElementById("btnTestEmail").onclick = () => Alerts.openEmailForEvent("action.p0_open", { problem: "Test alert", location: "Test zone", severity: "P0" });
+    document.getElementById("btnAddWh").onclick = () => {
+      const url = document.getElementById("whUrl").value.trim();
+      if (!url) { App.toast("Enter URL"); return; }
+      const sub = Alerts.addWebhookSubscription({
+        url,
+        secret: document.getElementById("whSecret").value,
+        events: document.getElementById("whEvents").value.split(",").map((s) => s.trim()).filter(Boolean),
+      });
+      if (!sub) { App.toast("HTTPS URL required (localhost OK for dev)"); return; }
+      document.getElementById("whUrl").value = "";
+      renderLists();
+      App.toast("Webhook added");
+    };
+    document.getElementById("btnFlush").onclick = async () => {
+      await Alerts.flushOutbox();
+      renderLists();
+      App.toast("Flush complete");
+    };
+    loadForm();
+    renderLists();
+  </script>
+</body>
+</html>

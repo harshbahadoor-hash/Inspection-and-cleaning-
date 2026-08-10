@@ -4,7 +4,7 @@
 **Date:** ____________________  **Inspector:** ____________________
 
 **Cadence:** Daily if chilled goods  
-**Score max:** 20  
+**Score max:** 25  
 
 Temperature, cleanliness, seals, power-cut recovery.
 
@@ -16,7 +16,7 @@ Rating: PASS · MINOR · MAJOR · CRITICAL · N/A
 - [ ] Fridge/freezer running and cold to touch / target temp OK  
   Status: ☐ Pass ☐ Minor ☐ Major ☐ Critical ☐ N/A  Notes: __________
 
-- [ ] Morning temperature recorded (or checked)  
+- [ ] Morning temperature recorded in °C (not just 'cold')  
   Status: ☐ Pass ☐ Minor ☐ Major ☐ Critical ☐ N/A  Notes: __________
 
 - [ ] No warm spots / overloading blocking airflow  
@@ -26,6 +26,9 @@ Rating: PASS · MINOR · MAJOR · CRITICAL · N/A
   Status: ☐ Pass ☐ Minor ☐ Major ☐ Critical ☐ N/A  Notes: __________
 
 - [ ] After power cut: unsafe product isolated if temperature abuse unknown  
+  Status: ☐ Pass ☐ Minor ☐ Major ☐ Critical ☐ N/A  Notes: __________
+
+- [ ] Freezer separate check if used  
   Status: ☐ Pass ☐ Minor ☐ Major ☐ Critical ☐ N/A  Notes: __________
 
 ## Hygiene & stock
@@ -43,13 +46,21 @@ Rating: PASS · MINOR · MAJOR · CRITICAL · N/A
 - [ ] No food stored in open unclean containers  
   Status: ☐ Pass ☐ Minor ☐ Major ☐ Critical ☐ N/A  Notes: __________
 
+- [ ] Condenser/coils not blocked with dust  
+  Status: ☐ Pass ☐ Minor ☐ Major ☐ Critical ☐ N/A  Notes: __________
+
+- [ ] No ice build-up blocking door seal  
+  Status: ☐ Pass ☐ Minor ☐ Major ☐ Critical ☐ N/A  Notes: __________
+
+- [ ] Power-cut >2h backup plan documented if applicable  
+  Status: ☐ Pass ☐ Minor ☐ Major ☐ Critical ☐ N/A  Notes: __________
+
 ## Score
-Estimated score: _____ / 20
+Estimated score: _____ / 25
 
 ## Actions from this audit
 | Problem | Sev | Owner | Deadline |
 |---------|-----|-------|----------|
-| | | | |
 | | | | |
 
 **Inspector sign:** ______________

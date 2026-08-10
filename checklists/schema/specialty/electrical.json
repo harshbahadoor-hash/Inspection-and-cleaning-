@@ -1,0 +1,33 @@
+{
+  "id": "electrical",
+  "name": "Electrical & lighting",
+  "cadence": "Monthly",
+  "cadenceDays": 30,
+  "scoreMax": 15,
+  "description": "Dark corners hide dirt/pests; bad wiring is Critical.",
+  "sections": [
+    {
+      "id": "safe",
+      "title": "Safety",
+      "cue": "Look up and behind",
+      "items": [
+        "No exposed wires / dangerous connections",
+        "No burning smell / hot sockets noticed",
+        "Extension leads not creating trip hazards in aisles",
+        "Multi-plugs not dangerously overloaded"
+      ]
+    },
+    {
+      "id": "light",
+      "title": "Lighting & fans",
+      "cue": "All zones",
+      "items": [
+        "Sales floor lighting adequate",
+        "Food section lighting adequate",
+        "Stockroom lighting adequate for inspection",
+        "Failed bulbs listed for replace",
+        "Fans secure (no loose parts) and not dumping dust on food"
+      ]
+    }
+  ]
+}

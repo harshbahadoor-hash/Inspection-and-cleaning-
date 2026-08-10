@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https:; worker-src 'self'; manifest-src 'self';" />
   <meta name="theme-color" content="#0b3d2e" />
   <title>Master Audit</title>
   <link rel="manifest" href="./manifest.json" />
@@ -63,7 +64,8 @@
       { id: "safety", title: "1. Immediate safety", cue: "Stop if Critical", scoreKey: "safety", items: [
         "Customer entrance accessible","Emergency exits accessible","No boxes/bales blocking exits","No unstable stacks",
         "No objects likely to fall","No exposed / dangerous electrics","No major water leaks","No slippery floor / broken glass",
-        "Fire extinguishers accessible & not blocked","Staff can move safely in backroom","Customer walkways sufficiently clear","Heavy stock stored safely",
+        "Fire extinguishers accessible & not blocked","Extinguisher gauge/service OK","Smoke detector visually OK",
+        "Emergency contacts posted","First aid kit stocked","Staff can move safely in backroom","Walkways clear","Heavy stock stored safely",
       ]},
       { id: "entrance", title: "2. Entrance (wind/dirt)", cue: "Outside then door", scoreKey: "clean", items: [
         "Pavement outside clean enough","No rubbish / stagnant water","No pest harbourage outside","No rodent holes / wall debris",
@@ -78,7 +80,8 @@
       ]},
       { id: "food", title: "5. Food / expiry / quarantine / storage", cue: "Food bay", scoreKey: "food", items: [
         "Food off floor; protected; away from chemicals","No leaking/swollen/chewed packs on sale","Expired removed; FEFO practiced",
-        "Quarantine marked, separated, ≤48h decisions","Bulk lids closed","Fridge OK if used","Disposal decisions recorded",
+        "Quarantine marked, separated, ≤48h decisions","Bulk lids closed; scoops hygienic","Fridge OK if used","Disposal decisions recorded",
+        "Licences visible if food sold","Bulk area trustworthy",
       ]},
       { id: "pest", title: "6. Pests / entry / management", cue: "Torch + perimeter", scoreKey: "pest", items: [
         "Rodent evidence checked/actioned","Insect/SPI activity checked","Entry points logged & temporary sealed","Contractor/monitoring current","Staff report sightings correctly",
@@ -93,10 +96,12 @@
         "No boxes left in aisles","Spills cleaned; damaged/pest reported","Personal items in staff area","Know expired / mouse / carton / FEFO answers","Floor Captain or duty names clear",
       ]},
       { id: "cx", title: "10. CX / pooja / retail / checkout", cue: "Customer eyes", scoreKey: "cx", items: [
-        "Can walk/find/prices OK","Smell/trust OK; would buy food","Pooja grouped; oils/camphor safe from heat/food","Checkout clean & approachable","Dead stock off prime space",
+        "Can walk/find/prices OK","Smell/trust OK; would buy food","Pooja grouped; oils/camphor safe; loose items contained",
+        "Checkout clean & approachable; till/POS OK","Dead stock off prime space",
       ]},
       { id: "ops", title: "11. Waste / cleaning / building / docs", cue: "Systems", scoreKey: "docs", items: [
-        "Waste controlled; not attracting pests","Cleaning tools OK; schedule exists","Building defects logged","Dust/wind controls working","Action register & pest records in use",
+        "Waste controlled; not attracting pests","Cleaning tools OK; schedule exists","Building defects logged","Dust/wind/monsoon controls working",
+        "Action register & pest records in use","Licence/compliance display OK",
       ]},
     ];
 
@@ -218,7 +223,13 @@
         const ids = sec.items.map((_, i) => `${sec.id}_${i}`);
         const summary = document.createElement("summary");
         const count = () => App.countAnswered(state.items, ids);
-        summary.innerHTML = `<span>${sec.title}</span><span class="badge">${count()}/${ids.length}</span>`;
+        const titleSpan = document.createElement("span");
+        titleSpan.textContent = sec.title;
+        const badge = document.createElement("span");
+        badge.className = "badge";
+        badge.textContent = count() + "/" + ids.length;
+        summary.appendChild(titleSpan);
+        summary.appendChild(badge);
         const body = document.createElement("div");
         body.className = "body";
         if (sec.cue) {
@@ -299,8 +310,8 @@
       App.toast("Scores suggested");
     };
 
-    document.getElementById("btnNew").onclick = () => {
-      if (!App.requirePin("Create new master session")) return;
+    document.getElementById("btnNew").onclick = async () => {
+      if (!(await App.requirePin("Create new master session"))) return;
       App.exportRecord("Master", state);
       state.archived = true;
       const db = App.loadDB();

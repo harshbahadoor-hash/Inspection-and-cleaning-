@@ -1,0 +1,45 @@
+{
+  "id": "deepclean",
+  "name": "Deep-clean zone audit",
+  "cadence": "Weekly (rotate zone)",
+  "cadenceDays": 7,
+  "scoreMax": 25,
+  "description": "Prove a zone was deep-cleaned — under/behind shelves, not just the aisle middle.",
+  "sections": [
+    {
+      "id": "zone",
+      "title": "Zone identity",
+      "cue": "Pick one zone",
+      "items": [
+        "Zone named (Food / Pooja / Retail / Stockroom / Checkout / Entrance)",
+        "Before condition noted or photo taken",
+        "Staff owner for this clean assigned"
+      ]
+    },
+    {
+      "id": "clean",
+      "title": "Clean proof",
+      "cue": "Torch under shelves",
+      "items": [
+        "Under shelves cleaned (no debris/droppings)",
+        "Behind fixtures accessible/cleaned where possible",
+        "Corners/edges mopped or wiped",
+        "Shelf faces/edges wiped; sticky residue removed",
+        "High dust (fans/tops) addressed if in zone",
+        "Waste removed; cleaning tools put away (not with food)"
+      ]
+    },
+    {
+      "id": "after",
+      "title": "After standard",
+      "cue": "Stand back",
+      "items": [
+        "Zone smell acceptable",
+        "No new trip hazards created",
+        "Products restocked cleanly / faced",
+        "After photo / note completed",
+        "Next zone scheduled"
+      ]
+    }
+  ]
+}

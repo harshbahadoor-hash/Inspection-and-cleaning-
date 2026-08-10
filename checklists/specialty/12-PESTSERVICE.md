@@ -4,7 +4,7 @@
 **Date:** ____________________  **Inspector:** ____________________
 
 **Cadence:** Each contractor visit  
-**Score max:** 20  
+**Score max:** 25  
 
 Document what the pest company did and what you must do next.
 
@@ -46,13 +46,21 @@ Rating: PASS · MINOR · MAJOR · CRITICAL · N/A
 - [ ] Staff briefed on any re-entry / covering-food rules  
   Status: ☐ Pass ☐ Minor ☐ Major ☐ Critical ☐ N/A  Notes: __________
 
+- [ ] Bait stations map updated  
+  Status: ☐ Pass ☐ Minor ☐ Major ☐ Critical ☐ N/A  Notes: __________
+
+- [ ] Glue traps replaced on schedule  
+  Status: ☐ Pass ☐ Minor ☐ Major ☐ Critical ☐ N/A  Notes: __________
+
+- [ ] Staff told what NOT to touch after treatment  
+  Status: ☐ Pass ☐ Minor ☐ Major ☐ Critical ☐ N/A  Notes: __________
+
 ## Score
-Estimated score: _____ / 20
+Estimated score: _____ / 25
 
 ## Actions from this audit
 | Problem | Sev | Owner | Deadline |
 |---------|-----|-------|----------|
-| | | | |
 | | | | |
 
 **Inspector sign:** ______________

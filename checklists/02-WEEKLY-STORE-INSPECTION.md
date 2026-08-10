@@ -221,6 +221,50 @@ Walk every aisle as a customer.
 
 ---
 
+## 9a. Bulk & loose goods
+
+| Check | P | Mi | Ma | C | Notes |
+|-------|---|----|----|---|-------|
+| Bulk food scoops washed/sanitised this week | ☐ | ☐ | ☐ | ☐ | |
+| Bulk bins not overfilled; no product on floor below | ☐ | ☐ | ☐ | ☐ | |
+| Loose camphor/wicks/kumkum in lidded trays, not on floor | ☐ | ☐ | ☐ | ☐ | |
+| Open loose incense sticks protected from dust/handling | ☐ | ☐ | ☐ | ☐ | |
+
+---
+
+## 9b. Compliance & trust
+
+| Check | P | Mi | Ma | C | Notes |
+|-------|---|----|----|---|-------|
+| Shop/trade licence displayed and readable | ☐ | ☐ | ☐ | ☐ | |
+| FSSAI / food licence displayed (if applicable) | ☐ | ☐ | ☐ | ☐ | |
+| Weighing scale clean; spot-check with known weight/item | ☐ | ☐ | ☐ | ☐ | |
+| MRP/price on sampled items matches shelf label | ☐ | ☐ | ☐ | ☐ | |
+| Returns/quarantine not mixing resalable with dispose | ☐ | ☐ | ☐ | ☐ | |
+
+---
+
+## 9c. Fire & emergency
+
+| Check | P | Mi | Ma | C | Notes |
+|-------|---|----|----|---|-------|
+| Fire extinguisher pressure gauge in green / within service date | ☐ | ☐ | ☐ | ☐ | |
+| Smoke detector or fire alarm visually OK / tested | ☐ | ☐ | ☐ | ☐ | |
+| Emergency contact numbers posted (manager, pest, electrician) | ☐ | ☐ | ☐ | ☐ | |
+| First aid kit stocked (plasters, bandage, antiseptic) | ☐ | ☐ | ☐ | ☐ | |
+
+---
+
+## 9d. Monsoon / weather (weekly in rainy season)
+
+| Check | P | Mi | Ma | C | Notes |
+|-------|---|----|----|---|-------|
+| No water pooling at entrance or stockroom after rain | ☐ | ☐ | ☐ | ☐ | |
+| Wet cartons from delivery dried or discarded same day | ☐ | ☐ | ☐ | ☐ | |
+| Door brush seal / weather strip still effective | ☐ | ☐ | ☐ | ☐ | |
+
+---
+
 ## 10. Staff behaviour & knowledge
 
 Observe without advance warning where possible.
@@ -243,6 +287,9 @@ Observe without advance warning where possible.
 | Where do empty cartons go? | | ☐ |
 | Can you put boxes in the customer aisle temporarily? (expect NO) | | ☐ |
 | How do you rotate food (FEFO)? | | ☐ |
+| Bulk food scoop hygiene after customer use? | | ☐ |
+| Where are shop licences / who renews them? | | ☐ |
+| Fridge off overnight — what do you do? | | ☐ |
 
 **Retraining needed?** ☐ Yes ☐ No — Topics: _______________________________
 

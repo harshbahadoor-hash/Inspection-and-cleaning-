@@ -1,0 +1,35 @@
+{
+  "id": "returns",
+  "name": "Supplier returns & credits",
+  "cadence": "Each return batch",
+  "cadenceDays": 1,
+  "icon": "↩️",
+  "scoreMax": 15,
+  "description": "Documented returns segregated from saleable — credit note tracked.",
+  "sections": [
+    {
+      "id": "segregate",
+      "title": "Segregation",
+      "cue": "Returns hold area",
+      "items": [
+        "Returns area physically separate from sale stock",
+        "Each batch labelled with supplier and date",
+        "Damaged/expired clearly marked RETURN or DISPOSE",
+        "No return stock mixed on customer shelves",
+        "Staff know returns are not for resale without check"
+      ]
+    },
+    {
+      "id": "paperwork",
+      "title": "Paperwork & credit",
+      "cue": "Invoice / credit note",
+      "items": [
+        "Return reason documented per batch",
+        "Supplier invoice or delivery note referenced",
+        "Credit note requested or received",
+        "Photo of major damage if claim needed",
+        "Owner/manager sign-off on dispose vs return"
+      ]
+    }
+  ]
+}

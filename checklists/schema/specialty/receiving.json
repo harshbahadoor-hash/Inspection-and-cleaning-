@@ -1,0 +1,51 @@
+{
+  "id": "receiving",
+  "name": "Goods-in / Receiving",
+  "cadence": "Every delivery",
+  "cadenceDays": 1,
+  "icon": "📦",
+  "scoreMax": 30,
+  "description": "Check deliveries before stock hits shelves — damage, dates, pests, put-away.",
+  "sections": [
+    {
+      "id": "arrive",
+      "title": "Arrival & access",
+      "cue": "Receiving area",
+      "items": [
+        "Dedicated receiving space clear before delivery",
+        "Delivery not blocking customer aisles/exits",
+        "Supplier/invoice identified",
+        "Delivery cartons dry (not wet/rain-soaked)",
+        "No obvious pest evidence on incoming cartons",
+        "Delivery vehicle/courier not blocking pavement"
+      ]
+    },
+    {
+      "id": "check",
+      "title": "Quantity / damage / dates",
+      "cue": "Open samples",
+      "items": [
+        "Quantities checked against invoice",
+        "Damaged packs identified and separated",
+        "Food expiry dates checked where applicable",
+        "Swollen/leaking/chewed packs rejected or quarantined",
+        "Non-food chemicals not mixed onto food pallets",
+        "Temperature-sensitive delivery checked immediately",
+        "High-value pooja lines (saffron/sandalwood) counted separately"
+      ]
+    },
+    {
+      "id": "putaway",
+      "title": "Put-away",
+      "cue": "Assign location",
+      "items": [
+        "Products assigned storage location before leaving receiving",
+        "Food put away off floor / FEFO considered",
+        "Empty delivery cartons moved to carton bay (not left in aisle)",
+        "Receiving area cleared after delivery",
+        "Damaged/expired entered into quarantine or returns",
+        "Delivery photo taken if major damage (supplier claim)"
+      ]
+    }
+  ]
+}

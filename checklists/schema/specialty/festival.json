@@ -1,0 +1,38 @@
+{
+  "id": "festival",
+  "name": "Festival prep & post",
+  "cadence": "Pre & post festival",
+  "cadenceDays": 14,
+  "scoreMax": 25,
+  "description": "Before festivals buy/display; after festivals clear dead stock fast.",
+  "sections": [
+    {
+      "id": "pre",
+      "title": "Pre-festival (2–3 weeks before)",
+      "cue": "Plan display",
+      "items": [
+        "Festival SKUs listed and locations planned",
+        "Enough walkway width kept for busy days",
+        "Extra carton/waste plan for peak days",
+        "High-demand pooja lines faced and priced",
+        "Staff briefed on peak aisle rules (no boxes in aisles)",
+        "Extra fire extinguisher accessible during peak lamp/incense sales",
+        "Temporary displays don't reduce exit width below safe minimum"
+      ]
+    },
+    {
+      "id": "post",
+      "title": "Post-festival (within 14 days)",
+      "cue": "Clear leftovers",
+      "items": [
+        "Unsold festival stock counted",
+        "KEEP / CLEARANCE / DISPOSE decisions made",
+        "Unsafe/damaged festival food disposed & logged",
+        "Prime space freed of dead seasonal stock",
+        "Purchasing note: stop rebuying zero-movers",
+        "Festival camphor/incense surplus moisture-checked (monsoon mould)",
+        "Festival food items (prasad packs) extra expiry scrutiny"
+      ]
+    }
+  ]
+}

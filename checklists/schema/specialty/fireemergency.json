@@ -1,0 +1,47 @@
+{
+  "id": "fireemergency",
+  "name": "Fire & emergency readiness",
+  "cadence": "Monthly",
+  "cadenceDays": 30,
+  "icon": "🧯",
+  "scoreMax": 20,
+  "description": "Beyond extinguisher — alarm, evacuation, first aid, staff know who to call.",
+  "sections": [
+    {
+      "id": "fire",
+      "title": "Fire equipment",
+      "cue": "Extinguisher walk",
+      "items": [
+        "Fire extinguisher accessible and not blocked",
+        "Pressure gauge in green / within service date",
+        "Service tag or inspection date current",
+        "Smoke/heat detector present and visually OK",
+        "No combustible stock blocking extinguisher path"
+      ]
+    },
+    {
+      "id": "plan",
+      "title": "Emergency plan",
+      "cue": "Staff area / exit",
+      "items": [
+        "Emergency exit signage visible",
+        "Evacuation plan posted or staff briefed",
+        "Assembly point known to duty staff",
+        "Emergency contacts posted (fire, manager, electrician, pest)",
+        "Staff know who calls fire brigade"
+      ]
+    },
+    {
+      "id": "firstaid",
+      "title": "First aid",
+      "cue": "Find first aid kit",
+      "items": [
+        "First aid kit present and accessible",
+        "Plasters, bandage, antiseptic stocked",
+        "Kit location known to all staff",
+        "No expired items in kit (spot check)",
+        "Burns/scald guidance near pooja oils if applicable"
+      ]
+    }
+  ]
+}

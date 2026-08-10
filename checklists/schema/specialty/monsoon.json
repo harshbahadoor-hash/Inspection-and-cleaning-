@@ -1,0 +1,35 @@
+{
+  "id": "monsoon",
+  "name": "Monsoon / rain readiness",
+  "cadence": "Weekly in rainy season",
+  "cadenceDays": 7,
+  "icon": "🌧️",
+  "scoreMax": 15,
+  "description": "Corner shop rain protocol — seals, drainage, wet stock, mat, pavement.",
+  "sections": [
+    {
+      "id": "entrance",
+      "title": "Entrance & seals",
+      "cue": "Stand outside in rain",
+      "items": [
+        "No water pooling at entrance after rain",
+        "Entrance mat effective; shake/clean more often in rain",
+        "Door brush seal / weather strip effective",
+        "No rain blowing heavily under door gap",
+        "Pavement strip drained; no stagnant water"
+      ]
+    },
+    {
+      "id": "stock",
+      "title": "Stock & building",
+      "cue": "Stockroom + receiving",
+      "items": [
+        "Wet delivery cartons dried or discarded same day",
+        "No wet cartons stacked against walls",
+        "Roof/pipe leaks checked after heavy rain",
+        "Food/pooja stock elevated if floor damp",
+        "External drain gratings clear"
+      ]
+    }
+  ]
+}

@@ -1,6 +1,14 @@
-# Tablet app (v4)
+# Tablet app (v6)
 
 Open `index.html` on the store tablet (or GitHub Pages).
+
+## New in v6 (architecture)
+- **Modular ES layer** in `tablet/src/` — storage port, event bus, domain services
+- **Schema SSOT** — 18 specialty audits in `checklists/schema/specialty/*.json`
+- **Build pipeline** — `npm run build:schema` regenerates `audits-data.js`
+- **Performance** — debounced save, KPI cache, photo thumbnails, storage guard
+- **Shared boot** — `boot.js` + `StoreBoot.bootPage()`
+- **Tests** — `npm test` (Node unit tests)
 
 ## New in v4
 - **Inventory×20 count sheet** (20-row physical vs system table + accuracy %)
@@ -9,7 +17,7 @@ Open `index.html` on the store tablet (or GitHub Pages).
 - **Midday reminder** banner (+ optional browser notification)
 
 ## New in v3
-- **12 specialty audits** via Audits hub + runner
+- **18 specialty audits** via Audits hub + runner
 - Staff quiz + spot-check randomizer
 - Due badges on Home / Analytics
 - Paper copies in `checklists/specialty/`

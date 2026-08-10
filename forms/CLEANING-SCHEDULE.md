@@ -50,6 +50,8 @@ Week of: __________ Manager review initials: __________
 | Week 4 | Stockroom walkway, corners, carton bay | | |
 | Every week | Fans/lights spot clean if dusty; entrance glass/door | | |
 | Every week | Pest hotspot visual check (see Weekly Inspection) | | |
+| Every week | Sanitise bulk food scoops | | |
+| Every week | Clean drain gratings (inside + outside) | | |
 
 ---
 
@@ -65,6 +67,17 @@ Week of: __________ Manager review initials: __________
 | Review dead-stock / clearance | | ☐ | |
 | Pest contractor report review | | ☐ | |
 | Door seals / mat condition | | ☐ | |
+| Fire extinguisher visual check | | ☐ | |
+
+---
+
+## Rainy season extra (monsoon)
+
+| Task | Frequency | Owner |
+|------|-----------|-------|
+| Midday entrance sweep if raining | Daily as needed | |
+| Check wet cartons from deliveries | Same day | |
+| Door seal / pooling water check | Daily | |
 
 ---
 

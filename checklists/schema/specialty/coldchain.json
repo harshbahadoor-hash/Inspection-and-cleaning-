@@ -1,0 +1,37 @@
+{
+  "id": "coldchain",
+  "name": "Fridge & cold chain",
+  "cadence": "Daily if chilled goods",
+  "cadenceDays": 1,
+  "scoreMax": 25,
+  "description": "Temperature, cleanliness, seals, power-cut recovery.",
+  "sections": [
+    {
+      "id": "temp",
+      "title": "Temperature & function",
+      "cue": "Open fridge",
+      "items": [
+        "Fridge/freezer running and cold to touch / target temp OK",
+        "Morning temperature recorded in °C (not just 'cold')",
+        "No warm spots / overloading blocking airflow",
+        "Door seals clean and closing fully",
+        "After power cut: unsafe product isolated if temperature abuse unknown",
+        "Freezer separate check if used"
+      ]
+    },
+    {
+      "id": "hygiene",
+      "title": "Hygiene & stock",
+      "cue": "Inside unit",
+      "items": [
+        "Interior clean; no spills/slime",
+        "No mould / bad smell inside",
+        "Stock not expired; older stock in front",
+        "No food stored in open unclean containers",
+        "Condenser/coils not blocked with dust",
+        "No ice build-up blocking door seal",
+        "Power-cut >2h backup plan documented if applicable"
+      ]
+    }
+  ]
+}
