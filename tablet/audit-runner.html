@@ -54,7 +54,14 @@
     <div id="sections"></div>
     <div class="card">
       <label class="field">Summary / next focus<textarea id="summary"></textarea></label>
+      <h2 style="margin-top:12px">PDF export</h2>
+      <p class="hint">Checklist + photo evidence PDF for compliance.</p>
+      <label class="field"><input type="checkbox" id="pdfOnlyBad" /> Only failed / flagged items</label>
       <div class="btn-row">
+        <button class="btn btn-secondary" id="btnPdfPrint" type="button">Print preview</button>
+        <button class="btn btn-primary" id="btnPdfDownload" type="button">Download PDF</button>
+      </div>
+      <div class="btn-row" style="margin-top:10px">
         <a class="btn btn-ghost" href="./audits.html">Hub</a>
         <button class="btn btn-secondary" id="btnExport" type="button">Export</button>
         <button class="btn btn-primary" id="btnSave" type="button">Save</button>
@@ -63,6 +70,8 @@
   </main>
   <script src="./app.js"></script>
   <script src="./audits-data.js"></script>
+  <script src="./vendor/pdf-lib.min.js"></script>
+  <script type="module" src="./checklist-pdf.js"></script>
   <script>
     const App = StoreApp;
     App.wireSettingsBasics();
@@ -297,6 +306,19 @@
     ["inspector","sessionNote","summary"].forEach(id => document.getElementById(id).oninput = persist);
     document.getElementById("btnSave").onclick = () => { persist(); App.toast("Audit saved · " + state.total + "/" + audit.scoreMax); };
     document.getElementById("btnExport").onclick = () => App.exportRecord("Specialty_" + auditId, state);
+    function wirePdfButtons() {
+      if (!window.StoreChecklistPdf) return;
+      StoreChecklistPdf.wireExportButtons(document, {
+        kind: "specialty",
+        auditId,
+        getSessionKey: () => sessionKey,
+        downloadSelector: "#btnPdfDownload",
+        printSelector: "#btnPdfPrint",
+        onlyBadSelector: "#pdfOnlyBad",
+      });
+    }
+    if (window.StoreChecklistPdf) wirePdfButtons();
+    else window.addEventListener("store-checklist-pdf-ready", wirePdfButtons, { once: true });
     buildInventoryTable();
     build();
   </script>

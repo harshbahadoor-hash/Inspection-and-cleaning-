@@ -49,6 +49,15 @@
       <label class="field">First 10-second impression<textarea id="impression"></textarea></label>
     </div>
     <div class="card">
+      <h2>PDF export</h2>
+      <p class="hint">Download evidence PDF with checklist answers and photos for FSSAI / landlord.</p>
+      <label class="field"><input type="checkbox" id="pdfOnlyBad" /> Only failed / flagged items</label>
+      <div class="btn-row">
+        <button class="btn btn-secondary" id="btnPdfPrint" type="button">Print preview</button>
+        <button class="btn btn-primary" id="btnPdfDownload" type="button">Download PDF</button>
+      </div>
+    </div>
+    <div class="card">
       <div class="btn-row">
         <button class="btn btn-secondary" id="btnExport" type="button">Export</button>
         <button class="btn btn-primary" id="btnSave" type="button">Save</button>
@@ -56,6 +65,9 @@
     </div>
   </main>
   <script src="./app.js"></script>
+  <script src="./weekly-checklist-data.js"></script>
+  <script src="./vendor/pdf-lib.min.js"></script>
+  <script type="module" src="./checklist-pdf.js"></script>
   <script>
     const App = StoreApp;
     App.wireSettingsBasics();
@@ -64,84 +76,23 @@
     document.getElementById("dateLabel").textContent = date;
     document.getElementById("datePick").value = date;
 
-    const SECTIONS = [
-      { id: "safety", title: "1. Safety & emergency", cue: "Exits first", scoreKey: "safety", items: [
-        ["s1","Customer entrance accessible"],["s2","Emergency exits clear"],["s3","Fire extinguishers accessible"],
-        ["s4","No unstable stacks"],["s5","No fall hazards"],["s6","No dangerous electrics"],
-        ["s7","No major leaks / standing water"],["s8","No slippery floors / broken glass"],
-        ["s9","Staff can move safely in backroom"],["s10","Heavy stock stored safely"],
-      ]},
-      { id: "entrance", title: "2. Entrance & dust/wind", cue: "Stand outside then at door", scoreKey: "clean", items: [
-        ["e1","Outside pavement reasonably clean"],["e2","No rubbish / stagnant water outside"],
-        ["e3","No rodent holes / wall debris"],["e4","Shopfront & signage clean enough"],
-        ["e5","Door seals OK; no large under-door gap"],["e6","Entrance mat present, clean, effective"],
-        ["e7","No boxes/stock blocking entrance"],["e8","Dirt not carried heavily inside"],
-      ]},
-      { id: "walk", title: "3. Customer walkways", cue: "Basket in hand", scoreKey: "safety", items: [
-        ["w1","Walk without turning sideways"],["w2","Two customers can pass"],
-        ["w3","No boxes in walkways"],["w4","No bales in walkways"],
-        ["w5","No loose products / trip hazards"],["w6","Clear route entrance → checkout → exit"],
-      ]},
-      { id: "clean", title: "4. Cleanliness", cue: "Corners + under shelves", scoreKey: "clean", items: [
-        ["cl1","Sales floor acceptable"],["cl2","Food area acceptable"],["cl3","Pooja area acceptable"],
-        ["cl4","Checkout clean"],["cl5","Stockroom not filthy"],["cl6","No mouse droppings visible"],
-        ["cl7","No insect remains clusters"],["cl8","Fans/lights reasonably clean"],["cl9","No strong unexplained smell"],
-      ]},
-      { id: "food", title: "5. Food safety", cue: "Food bay + quarantine", scoreKey: "food", items: [
-        ["f1","Food off floor / protected"],["f2","Food away from chemicals/rubbish"],
-        ["f3","No leaking/swollen/chewed packs on sale"],["f4","Expired food removed"],
-        ["f5","FEFO / near-expiry controlled"],["f6","Quarantine marked & separate (≤48h decisions)"],
-        ["f7","Staff know not to reshelf pest-damaged food"],["f8","Bulk lids closed; storage not overcrowded"],
-        ["f9","Fridge temp/clean OK if applicable"],["f10","Pooja oils not contaminating food packs"],
-      ]},
-      { id: "pest", title: "6. Pest inspection", cue: "Torch · under/behind · outside", scoreKey: "pest", items: [
-        ["p1","No new mouse evidence (or logged+actioned)"],["p2","Hotspots checked under/behind shelves"],
-        ["p3","Stockroom / receiving checked"],["p4","Drains/pipes/doors checked"],
-        ["p5","Rubbish areas checked"],["p6","Outside perimeter checked"],
-        ["p7","Sightings logged"],["p8","Pest contractor / monitoring up to date"],
-        ["p9","High-risk entry points not open >7 days"],
-      ]},
-      { id: "stock", title: "7. Stock / cartons / dead stock", cue: "Stockroom doorway test", scoreKey: "stock", items: [
-        ["st1","Empty/wet/pest cartons removed"],["st2","Cartons not blocking aisles/exits"],
-        ["st3","Bales identified, stable, not in paths"],["st4","Stockroom understandable / walkway clear"],
-        ["st5","Receiving cleared after deliveries"],["st6","Obvious rotten/obsolete stock pulled"],
-        ["st7","Dead-stock Rs decisions progressing"],
-      ]},
-      { id: "cx", title: "8. Pooja / retail / checkout / staff", cue: "Customer eyes", scoreKey: "cx", items: [
-        ["x1","Pooja grouped; camphor/oils stored safely"],["x2","Prices visible in key areas"],
-        ["x3","Checkout clean & approachable"],["x4","Staff not leaving boxes in aisles"],
-        ["x5","Personal items only in staff area"],["x6","Staff can answer expired-food / mouse / carton questions"],
-        ["x7","Floor Captain / duty names known"],
-      ]},
-      { id: "bulk", title: "9. Bulk & loose goods", cue: "Bulk bins + pooja trays", scoreKey: "food", items: [
-        ["b1","Bulk scoops washed/sanitised this week"],["b2","Bulk bins not overfilled; no spill on floor"],
-        ["b3","Loose camphor/wicks/kumkum in lidded trays"],["b4","Loose incense protected from dust/handling"],
-      ]},
-      { id: "compliance", title: "10. Compliance & trust", cue: "Licence wall + scale", scoreKey: "cx", items: [
-        ["cp1","Trade licence displayed and readable"],["cp2","FSSAI/food licence displayed if applicable"],
-        ["cp3","Scale clean; spot-check OK"],["cp4","Sampled prices match shelf labels"],
-        ["cp5","Returns/quarantine not mixing resalable with dispose"],
-      ]},
-      { id: "fire", title: "11. Fire & emergency", cue: "Extinguisher + first aid", scoreKey: "safety", items: [
-        ["fe1","Extinguisher gauge/service date OK"],["fe2","Smoke detector/alarm visually OK"],
-        ["fe3","Emergency contacts posted"],["fe4","First aid kit stocked"],
-      ]},
-      { id: "monsoon", title: "12. Monsoon / weather", cue: "Entrance + seals", scoreKey: "clean", items: [
-        ["mn1","No water pooling at entrance/stockroom after rain"],["mn2","Wet delivery cartons dried or discarded"],
-        ["mn3","Door brush seal / weather strip effective"],
-      ]},
-    ];
-    const SCORE_KEYS = [
-      ["safety","Safety & walkways"],["clean","Cleanliness & dust"],["food","Food safety"],
-      ["pest","Pest control"],["stock","Stock & cartons"],["staff","Staff discipline"],["cx","Customer experience"],
-    ];
+    const WC = window.StoreWeeklyChecklist;
+    const SECTIONS = (WC.sections || []).map((sec) => ({
+      id: sec.id,
+      title: sec.title,
+      cue: sec.cue,
+      scoreKey: sec.scoreKey,
+      items: (sec.items || []).map((i) => [i.id, i.text]),
+    }));
+    const SCORE_KEYS = WC.scoreKeys || [];
 
     function getState() {
       const db = App.loadDB();
       if (!db.weekly[date]) {
-        db.weekly[date] = { date, inspector: "", items: {}, scores: {}, suggested: {}, basket: "", basketAction: "", buyFood: "", impression: "", overrideReason: "", total: 0 };
+        db.weekly[date] = { date, inspector: "", items: {}, scores: {}, suggested: {}, photoIds: {}, basket: "", basketAction: "", buyFood: "", impression: "", overrideReason: "", total: 0 };
         App.saveDB(db);
       }
+      if (!db.weekly[date].photoIds) db.weekly[date].photoIds = {};
       return db.weekly[date];
     }
     let state = getState();
@@ -292,6 +243,18 @@
     document.getElementById("btnAutoScore").onclick = autoSuggest;
     document.getElementById("btnSave").onclick = () => { persist(); App.toast("Weekly saved"); };
     document.getElementById("btnExport").onclick = () => App.exportRecord("Weekly", state);
+    function wirePdfButtons() {
+      if (!window.StoreChecklistPdf) return;
+      StoreChecklistPdf.wireExportButtons(document, {
+        kind: "weekly",
+        getSessionKey: () => date,
+        downloadSelector: "#btnPdfDownload",
+        printSelector: "#btnPdfPrint",
+        onlyBadSelector: "#pdfOnlyBad",
+      });
+    }
+    if (window.StoreChecklistPdf) wirePdfButtons();
+    else window.addEventListener("store-checklist-pdf-ready", wirePdfButtons, { once: true });
     remount();
   </script>
 </body>

@@ -7,6 +7,7 @@ on:
       - "tablet/**"
       - "checklists/schema/**"
       - "scripts/build-checklists.mjs"
+      - "scripts/vendor-pdf-lib.mjs"
       - "scripts/inject-sw-version.mjs"
       - "scripts/inject-csp.mjs"
       - "package.json"

@@ -23,7 +23,7 @@
     "returns",
     "waste"
   ],
-  "generatedAt": "2026-08-10T04:19:32.603Z"
+  "generatedAt": "2026-08-10T06:49:11.013Z"
 };
   let _cache = null;
 

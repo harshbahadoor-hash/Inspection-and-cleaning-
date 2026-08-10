@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https:; worker-src 'self'; manifest-src 'self';" />
+  <meta name="theme-color" content="#0b3d2e" />
+  <title>Export checklist PDF</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./app.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div>
+      <h1>Checklist PDF</h1>
+      <div class="sub"><span data-store-name>Store</span> · Export with photos</div>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="card">
+      <label class="field">Checklist type
+        <select id="kind">
+          <option value="daily">Daily opening / closing</option>
+          <option value="weekly">Weekly inspection</option>
+          <option value="master">Master audit session</option>
+          <option value="specialty">Specialty audit</option>
+        </select>
+      </label>
+      <label class="field" id="dateWrap">Date
+        <input id="sessionKey" type="date" />
+      </label>
+      <label class="field hidden" id="auditWrap">Specialty audit
+        <select id="auditId"></select>
+      </label>
+      <label class="field hidden" id="specialtyWrap">Specialty session
+        <select id="specialtySession"></select>
+      </label>
+      <label class="field hidden" id="masterWrap">Master session
+        <select id="masterSession"></select>
+      </label>
+      <label class="field"><input type="checkbox" id="pdfOnlyBad" /> Only failed / flagged items</label>
+      <div class="btn-row">
+        <button class="btn btn-secondary" id="btnPrint" type="button">Print preview</button>
+        <button class="btn btn-primary" id="btnDownload" type="button">Download PDF</button>
+      </div>
+      <p class="hint">PDF includes checklist answers, notes, and photo appendix from IndexedDB. Works offline.</p>
+    </div>
+  </main>
+  <script src="./app.js"></script>
+  <script src="./daily-checklist-data.js"></script>
+  <script src="./weekly-checklist-data.js"></script>
+  <script src="./master-checklist-data.js"></script>
+  <script src="./audits-data.js"></script>
+  <script src="./boot.js"></script>
+  <script src="./vendor/pdf-lib.min.js"></script>
+  <script type="module" src="./checklist-pdf.js"></script>
+  <script>
+    const App = StoreApp;
+    StoreBoot.bootPage(App, { nav: "more" });
+
+    const kindEl = document.getElementById("kind");
+    const sessionEl = document.getElementById("sessionKey");
+    sessionEl.value = App.todayISO();
+
+    function fillAudits() {
+      const sel = document.getElementById("auditId");
+      sel.innerHTML = "";
+      (StoreAudits.allAudits() || []).forEach((a) => {
+        const o = document.createElement("option");
+        o.value = a.id;
+        o.textContent = a.name;
+        sel.appendChild(o);
+      });
+    }
+
+    function fillMasterSessions() {
+      const sel = document.getElementById("masterSession");
+      sel.innerHTML = "";
+      const db = App.loadDB();
+      Object.keys(db.master || {}).sort().reverse().forEach((k) => {
+        const o = document.createElement("option");
+        o.value = k;
+        const s = db.master[k];
+        o.textContent = k + (s && s.total != null ? " (" + s.total + "/75)" : "");
+        sel.appendChild(o);
+      });
+      if (sel.options.length) sel.selectedIndex = 0;
+    }
+
+    function fillSpecialtySessions() {
+      const auditId = document.getElementById("auditId").value;
+      const date = sessionEl.value || App.todayISO();
+      const sel = document.getElementById("specialtySession");
+      sel.innerHTML = "";
+      const all = App.listSpecialtySessions(auditId);
+      const onDate = all.filter((k) => k.startsWith(date));
+      const keys = onDate.length ? onDate : all;
+      keys.forEach((k) => {
+        const o = document.createElement("option");
+        o.value = k;
+        o.textContent = k;
+        sel.appendChild(o);
+      });
+      if (!sel.options.length) {
+        const o = document.createElement("option");
+        o.value = "";
+        o.textContent = "(No session — complete audit in runner first)";
+        sel.appendChild(o);
+      }
+    }
+
+    function syncForm() {
+      const kind = kindEl.value;
+      document.getElementById("auditWrap").classList.toggle("hidden", kind !== "specialty");
+      document.getElementById("specialtyWrap").classList.toggle("hidden", kind !== "specialty");
+      document.getElementById("masterWrap").classList.toggle("hidden", kind !== "master");
+      document.getElementById("dateWrap").classList.toggle("hidden", kind === "master");
+      if (kind === "specialty") {
+        fillAudits();
+        fillSpecialtySessions();
+      }
+      if (kind === "master") fillMasterSessions();
+    }
+
+    function params() {
+      const kind = kindEl.value;
+      const sessionKey = sessionEl.value || App.todayISO();
+      const p = { kind, sessionKey, opts: { onlyBadItems: document.getElementById("pdfOnlyBad").checked } };
+      if (kind === "specialty") {
+        p.auditId = document.getElementById("auditId").value;
+        p.sessionKey = document.getElementById("specialtySession").value;
+        if (!p.sessionKey) throw new Error("No specialty session for this audit/date");
+      }
+      if (kind === "master") {
+        p.sessionKey = document.getElementById("masterSession").value;
+        if (!p.sessionKey) throw new Error("No master session selected");
+      }
+      return p;
+    }
+
+    kindEl.onchange = syncForm;
+    document.getElementById("auditId").onchange = fillSpecialtySessions;
+    sessionEl.onchange = () => {
+      if (kindEl.value === "specialty") fillSpecialtySessions();
+    };
+    syncForm();
+
+    function runWhenPdfReady(fn) {
+      if (window.StoreChecklistPdf) fn();
+      else window.addEventListener("store-checklist-pdf-ready", fn, { once: true });
+    }
+
+    document.getElementById("btnDownload").onclick = () => {
+      runWhenPdfReady(async () => {
+        const btn = document.getElementById("btnDownload");
+        btn.disabled = true;
+        try {
+          App.flushPendingSave();
+          const p = params();
+          const db = App.loadDB();
+          if (db.settings.pinEnabled) {
+            const ok = await App.requirePin("Export checklist PDF");
+            if (!ok) {
+              App.toast("Export cancelled");
+              return;
+            }
+          }
+          await StoreChecklistPdf.exportChecklistPdf(p);
+        } catch (e) {
+          App.toast(e.message || "Export failed");
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    };
+    document.getElementById("btnPrint").onclick = () => {
+      runWhenPdfReady(async () => {
+        try {
+          App.flushPendingSave();
+          await StoreChecklistPdf.printChecklistPreview(params());
+        } catch (e) {
+          App.toast(e.message || "Print failed");
+        }
+      });
+    };
+  </script>
+</body>
+</html>

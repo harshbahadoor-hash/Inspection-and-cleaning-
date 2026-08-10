@@ -48,75 +48,39 @@
       <div id="buyFood" style="margin:8px 0 12px"></div>
       <label class="field">If I did nothing for 12 months, what gets worse?<textarea id="twelveMonths"></textarea></label>
       <label class="field">Biggest 5 problems<textarea id="biggest5"></textarea></label>
+      <h2 style="margin-top:16px">PDF export</h2>
+      <p class="hint">Evidence PDF with photos for owner / compliance records.</p>
+      <label class="field"><input type="checkbox" id="pdfOnlyBad" /> Only failed / flagged items</label>
       <div class="btn-row">
+        <button class="btn btn-secondary" id="btnPdfPrint" type="button">Print preview</button>
+        <button class="btn btn-primary" id="btnPdfDownload" type="button">Download PDF</button>
+      </div>
+      <div class="btn-row" style="margin-top:10px">
         <button class="btn btn-secondary" id="btnExport" type="button">Export</button>
         <button class="btn btn-primary" id="btnSave" type="button">Save</button>
       </div>
     </div>
   </main>
   <script src="./app.js"></script>
+  <script src="./master-checklist-data.js"></script>
+  <script src="./vendor/pdf-lib.min.js"></script>
+  <script type="module" src="./checklist-pdf.js"></script>
   <script>
     const App = StoreApp;
     App.wireSettingsBasics();
     App.renderBottomNav("more");
 
-    const SECTIONS = [
-      { id: "safety", title: "1. Immediate safety", cue: "Stop if Critical", scoreKey: "safety", items: [
-        "Customer entrance accessible","Emergency exits accessible","No boxes/bales blocking exits","No unstable stacks",
-        "No objects likely to fall","No exposed / dangerous electrics","No major water leaks","No slippery floor / broken glass",
-        "Fire extinguishers accessible & not blocked","Extinguisher gauge/service OK","Smoke detector visually OK",
-        "Emergency contacts posted","First aid kit stocked","Staff can move safely in backroom","Walkways clear","Heavy stock stored safely",
-      ]},
-      { id: "entrance", title: "2. Entrance (wind/dirt)", cue: "Outside then door", scoreKey: "clean", items: [
-        "Pavement outside clean enough","No rubbish / stagnant water","No pest harbourage outside","No rodent holes / wall debris",
-        "Shopfront/signage acceptable","Door closes; seals OK; no large under-door gap","Mat present, clean, effective","No boxes/stock at entrance","Dirt not carried heavily inside",
-      ]},
-      { id: "walk", title: "3. Walkways", cue: "Basket test", scoreKey: "walk", items: [
-        "Walk without turning sideways","Two customers can pass","No boxes/bales in walkways","No trip hazards / cables",
-        "Clear route entrance→checkout→exit","Basket test comfortable",
-      ]},
-      { id: "clean", title: "4. Cleanliness", cue: "Under/behind shelves", scoreKey: "clean", items: [
-        "Floors swept/mopped; corners done","No droppings / insect remains","Under shelving cleaned","Fans/lights acceptable","No mould / strong smell unexplained",
-      ]},
-      { id: "food", title: "5. Food / expiry / quarantine / storage", cue: "Food bay", scoreKey: "food", items: [
-        "Food off floor; protected; away from chemicals","No leaking/swollen/chewed packs on sale","Expired removed; FEFO practiced",
-        "Quarantine marked, separated, ≤48h decisions","Bulk lids closed; scoops hygienic","Fridge OK if used","Disposal decisions recorded",
-        "Licences visible if food sold","Bulk area trustworthy",
-      ]},
-      { id: "pest", title: "6. Pests / entry / management", cue: "Torch + perimeter", scoreKey: "pest", items: [
-        "Rodent evidence checked/actioned","Insect/SPI activity checked","Entry points logged & temporary sealed","Contractor/monitoring current","Staff report sightings correctly",
-      ]},
-      { id: "dead", title: "7. Dead stock / boxes / bales", cue: "Piles & bays", scoreKey: "dead", items: [
-        "Rotten/obsolete identified","KEEP/CLEARANCE/RETURN/QUARANTINE/DISPOSE underway","Carton bay used; aisles free","Bales identified/stable/not blocking","Dead-stock Rs estimated",
-      ]},
-      { id: "storage", title: "8. Stockroom / receiving / locations", cue: "Doorway understanding test", scoreKey: "storage", items: [
-        "Stockroom understandable + walkway clear","Receiving dedicated & cleared after delivery","Labels/locations started","Inventory spot-check culture exists",
-      ]},
-      { id: "staff", title: "9. Staff behaviour / knowledge", cue: "Observe without warning", scoreKey: "staff", items: [
-        "No boxes left in aisles","Spills cleaned; damaged/pest reported","Personal items in staff area","Know expired / mouse / carton / FEFO answers","Floor Captain or duty names clear",
-      ]},
-      { id: "cx", title: "10. CX / pooja / retail / checkout", cue: "Customer eyes", scoreKey: "cx", items: [
-        "Can walk/find/prices OK","Smell/trust OK; would buy food","Pooja grouped; oils/camphor safe; loose items contained",
-        "Checkout clean & approachable; till/POS OK","Dead stock off prime space",
-      ]},
-      { id: "ops", title: "11. Waste / cleaning / building / docs", cue: "Systems", scoreKey: "docs", items: [
-        "Waste controlled; not attracting pests","Cleaning tools OK; schedule exists","Building defects logged","Dust/wind/monsoon controls working",
-        "Action register & pest records in use","Licence/compliance display OK",
-      ]},
-    ];
-
-    const SCORE_KEYS = [
-      ["safety","Safety"],["food","Food safety"],["pest","Pest control"],["clean","Cleanliness"],
-      ["walk","Customer walkways"],["stock","Stock organisation"],["dead","Dead stock"],["storage","Storage"],
-      ["staff","Staff discipline"],["cx","Customer experience"],["building","Building condition"],
-      ["inventory","Inventory control"],["waste","Waste management"],["checkout","Checkout"],["docs","Documentation"],
-    ];
-
-    // map section scoreKey to SCORE_KEYS; some keys shared
-    const SECTION_TO_SCORE = {
-      safety: "safety", entrance: "clean", walk: "walk", clean: "clean", food: "food", pest: "pest",
-      dead: "dead", storage: "storage", staff: "staff", cx: "cx", ops: "docs",
-    };
+    const MC = window.StoreMasterChecklist;
+    const SECTIONS = (MC.sections || []).map((sec) => ({
+      id: sec.id,
+      title: sec.title,
+      cue: sec.cue,
+      scoreKey: sec.scoreKey,
+      items: (sec.items || []).map((i) => i.text),
+      itemIds: (sec.items || []).map((i) => i.id),
+    }));
+    const SCORE_KEYS = MC.scoreKeys || [];
+    const SECTION_TO_SCORE = MC.sectionToScore || {};
 
     let sessionKey = null;
 
@@ -167,7 +131,9 @@
 
     function allIds() {
       const ids = [];
-      SECTIONS.forEach(sec => sec.items.forEach((_, i) => ids.push(`${sec.id}_${i}`)));
+      SECTIONS.forEach((sec) => {
+        (sec.itemIds || sec.items.map((_, i) => `${sec.id}_${i}`)).forEach((id) => ids.push(id));
+      });
       return ids;
     }
 
@@ -176,7 +142,7 @@
       SECTIONS.forEach(sec => {
         if (SECTION_TO_SCORE[sec.id] !== scoreKey && sec.scoreKey !== scoreKey) return;
         sec.items.forEach((_, i) => {
-          const id = `${sec.id}_${i}`;
+          const id = (sec.itemIds && sec.itemIds[i]) || `${sec.id}_${i}`;
           const v = state.items[id];
           if (v && v.value) vals.push(v.value);
         });
@@ -220,7 +186,7 @@
         const det = document.createElement("details");
         det.className = "section";
         if (idx === 0) det.open = true;
-        const ids = sec.items.map((_, i) => `${sec.id}_${i}`);
+        const ids = sec.itemIds || sec.items.map((_, i) => `${sec.id}_${i}`);
         const summary = document.createElement("summary");
         const count = () => App.countAnswered(state.items, ids);
         const titleSpan = document.createElement("span");
@@ -239,7 +205,7 @@
           body.appendChild(c);
         }
         sec.items.forEach((text, i) => {
-          const id = `${sec.id}_${i}`;
+          const id = (sec.itemIds && sec.itemIds[i]) || `${sec.id}_${i}`;
           const cur = state.items[id] || { value: "", note: "" };
           const sourceId = `master:${sessionKey}:${id}`;
           body.appendChild(App.createCheckItem({
@@ -295,7 +261,8 @@
           const mapped = SECTION_TO_SCORE[sec.id];
           if (mapped === k || (k === "stock" && sec.id === "storage") || (k === "building" && sec.id === "ops") || (k === "waste" && sec.id === "ops") || (k === "checkout" && sec.id === "cx") || (k === "inventory" && sec.id === "storage")) {
             sec.items.forEach((_, i) => {
-              const v = state.items[`${sec.id}_${i}`];
+              const id = (sec.itemIds && sec.itemIds[i]) || `${sec.id}_${i}`;
+              const v = state.items[id];
               if (v && v.value) vals.push(v.value);
             });
           }
@@ -336,6 +303,18 @@
     });
     document.getElementById("btnSave").onclick = () => { persist(); App.toast("Master saved"); };
     document.getElementById("btnExport").onclick = () => App.exportRecord("Master", state);
+    function wirePdfButtons() {
+      if (!window.StoreChecklistPdf) return;
+      StoreChecklistPdf.wireExportButtons(document, {
+        kind: "master",
+        getSessionKey: () => sessionKey,
+        downloadSelector: "#btnPdfDownload",
+        printSelector: "#btnPdfPrint",
+        onlyBadSelector: "#pdfOnlyBad",
+      });
+    }
+    if (window.StoreChecklistPdf) wirePdfButtons();
+    else window.addEventListener("store-checklist-pdf-ready", wirePdfButtons, { once: true });
 
     sessionKey = currentKey();
     build();

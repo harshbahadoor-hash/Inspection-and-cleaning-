@@ -57,3 +57,17 @@ describe("exportStrategies", () => {
     assert.equal(out.webhookSubscriptions[0].secret, "[REDACTED]");
   });
 });
+
+describe("checklist schema artifacts", () => {
+  it("generated weekly and master data files export globals", async () => {
+    const fs = await import("fs");
+    const path = await import("path");
+    const { fileURLToPath } = await import("url");
+    const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "../..");
+    const weeklyJs = fs.readFileSync(path.join(root, "tablet/weekly-checklist-data.js"), "utf8");
+    const masterJs = fs.readFileSync(path.join(root, "tablet/master-checklist-data.js"), "utf8");
+    assert.ok(weeklyJs.includes("StoreWeeklyChecklist"));
+    assert.ok(masterJs.includes("StoreMasterChecklist"));
+    assert.ok(fs.existsSync(path.join(root, "tablet/vendor/pdf-lib.min.js")));
+  });
+});

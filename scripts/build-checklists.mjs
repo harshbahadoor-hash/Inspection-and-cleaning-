@@ -90,3 +90,38 @@ if (fs.existsSync(dailyPath)) {
   fs.writeFileSync(dailyOut, dailyJs);
   console.log("Built", dailyOut);
 }
+
+function emitChecklistSchema(jsonPath, globalName, outPath) {
+  if (!fs.existsSync(jsonPath)) return;
+  const data = JSON.parse(fs.readFileSync(jsonPath, "utf8"));
+  const js = `/* Generated from ${path.relative(root, jsonPath)} — do not edit by hand */
+(function () {
+  window.${globalName} = ${JSON.stringify(data, null, 2)};
+  window.${globalName}.sectionsList = function () {
+    return (this.sections || []).slice();
+  };
+  window.${globalName}.itemById = function (id) {
+    for (let i = 0; i < (this.sections || []).length; i++) {
+      const items = this.sections[i].items || [];
+      for (let j = 0; j < items.length; j++) {
+        if (items[j].id === id) return items[j];
+      }
+    }
+    return null;
+  };
+})();
+`;
+  fs.writeFileSync(outPath, js);
+  console.log("Built", outPath);
+}
+
+emitChecklistSchema(
+  path.join(root, "checklists/schema/weekly.json"),
+  "StoreWeeklyChecklist",
+  path.join(root, "tablet/weekly-checklist-data.js")
+);
+emitChecklistSchema(
+  path.join(root, "checklists/schema/master.json"),
+  "StoreMasterChecklist",
+  path.join(root, "tablet/master-checklist-data.js")
+);

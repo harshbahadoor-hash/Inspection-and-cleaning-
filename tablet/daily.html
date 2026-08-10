@@ -65,12 +65,17 @@
     <div class="card">
       <div class="btn-row">
         <button class="btn btn-secondary" id="btnSummary" type="button">Share summary</button>
+        <button class="btn btn-secondary" id="btnPdfPrint" type="button">Print PDF</button>
+        <button class="btn btn-secondary" id="btnPdfDownload" type="button">Download PDF</button>
         <button class="btn btn-primary" id="btnSave" type="button">Save</button>
       </div>
+      <label class="field" style="margin-top:10px"><input type="checkbox" id="pdfOnlyBad" /> PDF: only failed / flagged items</label>
     </div>
   </main>
   <script src="./app.js"></script>
   <script src="./daily-checklist-data.js"></script>
+  <script src="./vendor/pdf-lib.min.js"></script>
+  <script type="module" src="./checklist-pdf.js"></script>
   <script>
     const App = StoreApp;
     App.wireSettingsBasics();
@@ -380,6 +385,18 @@
       else App.toast("Daily complete");
     };
     document.getElementById("btnSummary").onclick = () => App.exportTextSummary();
+    function wirePdfButtons() {
+      if (!window.StoreChecklistPdf) return;
+      StoreChecklistPdf.wireExportButtons(document, {
+        kind: "daily",
+        getSessionKey: () => date,
+        downloadSelector: "#btnPdfDownload",
+        printSelector: "#btnPdfPrint",
+        onlyBadSelector: "#pdfOnlyBad",
+      });
+    }
+    if (window.StoreChecklistPdf) wirePdfButtons();
+    else window.addEventListener("store-checklist-pdf-ready", wirePdfButtons, { once: true });
     remount();
   </script>
 </body>

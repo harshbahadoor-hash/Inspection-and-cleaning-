@@ -1,5 +1,5 @@
-const CACHE = "store-inspect-tablet-v8-1d823c9a";
-const STATIC_CACHE = "store-inspect-static-v8-1d823c9a";
+const CACHE = "store-inspect-tablet-v8-4dc728db";
+const STATIC_CACHE = "store-inspect-static-v8-4dc728db";
 const ASSETS = [
   "./",
   "./index.html",
@@ -19,13 +19,24 @@ const ASSETS = [
   "./alerts.html",
   "./report.html",
   "./search.html",
+  "./checklist-export.html",
   "./audits-data.js",
   "./daily-checklist-data.js",
+  "./weekly-checklist-data.js",
+  "./master-checklist-data.js",
   "./audits/index.json",
   "./quiz.html",
   "./spotcheck.html",
   "./boot.js",
   "./alerts.js",
+  "./checklist-pdf.js",
+  "./vendor/pdf-lib.min.js",
+  "./src/export/checklist-pdf-payload.js",
+  "./src/export/checklist-pdf-render.js",
+  "./src/export/checklist-print.js",
+  "./src/export/photo-resolver.js",
+  "./src/export/pdf-labels.js",
+  "./src/utils/escape-html.js",
   "./app.css",
   "./app.js",
   "./charts.js",
@@ -33,7 +44,7 @@ const ASSETS = [
   "./icon.svg",
 ];
 
-const NETWORK_FIRST = ["app.js", "audits-data.js", "daily-checklist-data.js", "charts.js", "boot.js", "alerts.js"];
+const NETWORK_FIRST = ["app.js", "audits-data.js", "daily-checklist-data.js", "weekly-checklist-data.js", "master-checklist-data.js", "checklist-pdf.js", "charts.js", "boot.js", "alerts.js"];
 const CACHE_FIRST = ["app.css", "icon.svg", "manifest.json"];
 
 function matchName(url, names) {
